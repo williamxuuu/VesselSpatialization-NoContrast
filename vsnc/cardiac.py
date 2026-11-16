@@ -57,3 +57,12 @@ def remove_affine(d: np.ndarray, z: np.ndarray, x: np.ndarray) -> np.ndarray:
     flat = d.reshape(d.shape[0], -1)               # (T, P)
     coef = flat @ pinv.T                           # (T, 3)
     return (flat - coef @ A.T).reshape(d.shape).astype(np.float32)
+
+
+def detect_beats(v: np.ndarray, fs: float, min_ibi_s: float = 0.45, k_mad: float = 3.0):
+    """Sharp positive velocity transients (systolic upstrokes) in a 1-D velocity trace."""
+    from scipy.signal import find_peaks
+    med = np.median(v)
+    mad = np.median(np.abs(v - med)) * 1.4826
+    pk, _ = find_peaks(v, distance=int(min_ibi_s * fs), prominence=k_mad * mad)
+    return pk

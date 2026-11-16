@@ -27,7 +27,7 @@ def load_features(features_dir: str | Path, acq_ids=None) -> list[dict]:
 
 
 def frame_rho(a: np.ndarray, b: np.ndarray) -> complex:
-    a, b = a.ravel(), b.ravel()
+    a, b = a.ravel().astype(np.complex128), b.ravel().astype(np.complex128)
     return np.vdot(a, b) / np.sqrt(np.vdot(a, a).real * np.vdot(b, b).real)
 
 
@@ -35,7 +35,7 @@ def boundary_separation(prev: dict, nxt: dict) -> dict:
     """Estimated separation (in frames) between prev's last and nxt's first frame."""
     rho_b = abs(frame_rho(prev["chan_last"], nxt["chan_first"]))
     lags = prev["chan_lags"].astype(float)
-    curve = 0.5 * (prev["chan_decorr"] + nxt["chan_decorr"])
+    curve = np.minimum(0.5 * (prev["chan_decorr"] + nxt["chan_decorr"]), 1.0)
     dec = np.clip(1 - curve, 1e-9, None)
     # decorrelation grows monotonically with lag; interpolate in log-log
     order = np.argsort(dec)
@@ -47,9 +47,13 @@ def _band_sums(prod: np.ndarray, edges: np.ndarray) -> np.ndarray:
     return np.add.reduceat(prod.sum(axis=(0, 1, 2)), edges[:-1])
 
 
-def global_displacement(feats: list[dict], um_per_rad: float):
+def global_displacement(feats: list[dict], um_per_rad: float, gap_mode: str = "capped",
+                        cap_frames: float = 23.0, fixed_frames: float | None = None):
     """Channel-domain displacement per depth band on the gap-aware frame clock.
 
+    gap_mode: "estimated" uses each join's decorrelation estimate as is; "capped" limits it to
+    ``cap_frames`` (large estimates usually mean the join fell on fast motion, not a long pause);
+    "fixed" uses ``fixed_frames`` for every join.
     Returns (frame_index, disp_um[N, B], boundaries) where frame_index is the integer
     position of every measured frame on a uniform clock (gaps leave missing indices).
     """
@@ -58,11 +62,14 @@ def global_displacement(feats: list[dict], um_per_rad: float):
     for k, f in enumerate(feats):
         if k:
             sep = boundary_separation(feats[k - 1], f)
+            used = {"estimated": sep["lag_frames"], "capped": min(sep["lag_frames"], cap_frames),
+                    "fixed": fixed_frames}[gap_mode]
+            sep["used_frames"] = float(used)
             step = np.angle(_band_sums(np.conj(feats[k - 1]["chan_last"]) * f["chan_first"], f["band_edges"]))
-            pos += int(round(sep["lag_frames"]))
+            pos += max(1, int(round(used)))
             idx.append(pos)
             disp.append(disp[-1] + step * um_per_rad)
-            bounds.append(dict(after_acq=int(feats[k - 1]["acq"]), **sep, missing_frames=int(round(sep["lag_frames"])) - 1))
+            bounds.append(dict(after_acq=int(feats[k - 1]["acq"]), **sep, missing_frames=max(1, int(round(sep["used_frames"]))) - 1))
         for ph in np.angle(f["chan_lag1"]):
             pos += 1
             idx.append(pos)

@@ -1,0 +1,237 @@
+{
+  "n_acquisitions": 22,
+  "acquisitions": [
+    0,
+    21
+  ],
+  "duration_s": 24.956089509526887,
+  "gap_mode": "capped",
+  "gap_cap_ms": 100.0,
+  "fixed_gap_frames": 12.6,
+  "heart_rate_by_gap_mode": {
+    "estimated": {
+      "f_hz": 1.125,
+      "bpm": 67.517,
+      "peak_to_median": 4.227
+    },
+    "capped": {
+      "f_hz": 1.25,
+      "bpm": 75.019,
+      "peak_to_median": 7.983
+    },
+    "fixed": {
+      "f_hz": 1.25,
+      "bpm": 75.019,
+      "peak_to_median": 8.975
+    }
+  },
+  "beats": {
+    "n": 29,
+    "ibi_median_s": 0.7395562464992205,
+    "ibi_iqr_s": [
+      0.6125503865381082,
+      0.9868242924412092
+    ],
+    "n_ibi_reliable": 24
+  },
+  "gaps": [
+    {
+      "after_acq": 0,
+      "rho": 0.99812,
+      "est_sep_frames": 14.3,
+      "est_missing_ms": 59.7,
+      "used_missing_ms": 58.4
+    },
+    {
+      "after_acq": 1,
+      "rho": 0.99908,
+      "est_sep_frames": 7.3,
+      "est_missing_ms": 28.2,
+      "used_missing_ms": 27.0
+    },
+    {
+      "after_acq": 2,
+      "rho": 0.99951,
+      "est_sep_frames": 7.1,
+      "est_missing_ms": 27.2,
+      "used_missing_ms": 27.0
+    },
+    {
+      "after_acq": 3,
+      "rho": 0.99591,
+      "est_sep_frames": 60.5,
+      "est_missing_ms": 267.6,
+      "used_missing_ms": 98.9
+    },
+    {
+      "after_acq": 4,
+      "rho": 0.99952,
+      "est_sep_frames": 14.3,
+      "est_missing_ms": 59.8,
+      "used_missing_ms": 58.4
+    },
+    {
+      "after_acq": 5,
+      "rho": 0.99936,
+      "est_sep_frames": 14.5,
+      "est_missing_ms": 60.6,
+      "used_missing_ms": 58.4
+    },
+    {
+      "after_acq": 6,
+      "rho": 0.98894,
+      "est_sep_frames": 120.0,
+      "est_missing_ms": 535.0,
+      "used_missing_ms": 98.9
+    },
+    {
+      "after_acq": 7,
+      "rho": 0.99945,
+      "est_sep_frames": 4.5,
+      "est_missing_ms": 15.6,
+      "used_missing_ms": 13.5
+    },
+    {
+      "after_acq": 8,
+      "rho": 0.99862,
+      "est_sep_frames": 5.3,
+      "est_missing_ms": 19.3,
+      "used_missing_ms": 18.0
+    },
+    {
+      "after_acq": 9,
+      "rho": 0.99951,
+      "est_sep_frames": 5.0,
+      "est_missing_ms": 18.0,
+      "used_missing_ms": 18.0
+    },
+    {
+      "after_acq": 10,
+      "rho": 0.99593,
+      "est_sep_frames": 90.5,
+      "est_missing_ms": 402.4,
+      "used_missing_ms": 98.9
+    },
+    {
+      "after_acq": 11,
+      "rho": 0.9993,
+      "est_sep_frames": 19.2,
+      "est_missing_ms": 81.8,
+      "used_missing_ms": 80.9
+    },
+    {
+      "after_acq": 12,
+      "rho": 0.99923,
+      "est_sep_frames": 13.6,
+      "est_missing_ms": 56.8,
+      "used_missing_ms": 58.4
+    },
+    {
+      "after_acq": 13,
+      "rho": 0.9994,
+      "est_sep_frames": 12.0,
+      "est_missing_ms": 49.6,
+      "used_missing_ms": 49.5
+    },
+    {
+      "after_acq": 14,
+      "rho": 0.99945,
+      "est_sep_frames": 10.7,
+      "est_missing_ms": 43.8,
+      "used_missing_ms": 45.0
+    },
+    {
+      "after_acq": 15,
+      "rho": 0.99492,
+      "est_sep_frames": 47.8,
+      "est_missing_ms": 210.6,
+      "used_missing_ms": 98.9
+    },
+    {
+      "after_acq": 16,
+      "rho": 0.99887,
+      "est_sep_frames": 22.1,
+      "est_missing_ms": 94.7,
+      "used_missing_ms": 94.4
+    },
+    {
+      "after_acq": 17,
+      "rho": 0.99978,
+      "est_sep_frames": 9.8,
+      "est_missing_ms": 39.5,
+      "used_missing_ms": 40.5
+    },
+    {
+      "after_acq": 18,
+      "rho": 0.99859,
+      "est_sep_frames": 14.7,
+      "est_missing_ms": 61.6,
+      "used_missing_ms": 62.9
+    },
+    {
+      "after_acq": 19,
+      "rho": 0.99896,
+      "est_sep_frames": 12.6,
+      "est_missing_ms": 52.2,
+      "used_missing_ms": 53.9
+    },
+    {
+      "after_acq": 20,
+      "rho": 0.99938,
+      "est_sep_frames": 14.3,
+      "est_missing_ms": 59.9,
+      "used_missing_ms": 58.4
+    }
+  ],
+  "heart": {
+    "f_hz": 1.25,
+    "bpm": 75.019,
+    "peak_to_median": 7.983,
+    "second_harmonic_to_median": 1.13
+  },
+  "respiration_peak_hz": 0.125,
+  "top_spectral_peaks_0p3_5hz": [
+    {
+      "f_hz": 1.25,
+      "rel_power": 1.0
+    },
+    {
+      "f_hz": 0.625,
+      "rel_power": 0.377
+    },
+    {
+      "f_hz": 2.251,
+      "rel_power": 0.154
+    },
+    {
+      "f_hz": 2.626,
+      "rel_power": 0.149
+    },
+    {
+      "f_hz": 1.75,
+      "rel_power": 0.064
+    }
+  ],
+  "global_peak_to_peak_um": {
+    "13mm": 1.27,
+    "18mm": 2.47,
+    "23mm": 2.87,
+    "28mm": 3.7,
+    "33mm": 4.25,
+    "38mm": 4.69
+  },
+  "map_median_um": {
+    "pulsatility": 0.3886414170265198,
+    "control": 0.38725152611732483,
+    "total_at_fc": 1.3419098854064941
+  },
+  "control": "amplitude at fc\u00b10.15 Hz and 2fc\u00b10.15 Hz",
+  "spearman_vs_blood": {
+    "pulsatility": 0.06505452773375475,
+    "control": 0.018425406307644058
+  },
+  "spearman_vs_blood_partial_bmode": {
+    "pulsatility": 0.10023114860415658,
+    "control": 0.04965270131473914
+  }
+}

@@ -45,7 +45,7 @@ $$A(\mathbf{r})\,e^{i\varphi(\mathbf{r})} = \frac{2}{N}\sum_{t} d(\mathbf{r},t)\
 ```bash
 pip install -r requirements.txt
 python -I scripts/extract.py configs/prelim.toml --start 0 --stop 25    # ~1–2 min per recording on 2 CPU cores
-python -I scripts/analyze_prelim.py configs/prelim.toml                # writes results/
+python -I scripts/analyze_prelim.py configs/prelim.toml --start 0 --stop 22 --gap-mode capped   # writes results/
 ```
 
 Feature files (~50 MB per recording) go to `output.features_dir` in the config, outside the repo.
@@ -59,4 +59,6 @@ Feature files (~50 MB per recording) go to `output.features_dir` in the config, 
 
 ## Results log
 
-See [`results/`](results/) for figures and `prelim_summary.json`.
+| Date | Run | Headline |
+| --- | --- | --- |
+| 2026-11-16 | [Preliminary heartbeat check, recordings 0–21](results/PRELIM_NOTES.md) | ~75 bpm rhythm in discarded tissue motion (few µm); no vessel-specific local pulsation above a matched control yet |
