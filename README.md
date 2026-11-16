@@ -85,6 +85,7 @@ Feature files (~50 MB per recording) go to `output.features_dir` in the config, 
 
 | Date | Run | Headline |
 | --- | --- | --- |
+| 2026-11-16 | [Forward model: vessels → motion](results/forward/FORWARD_NOTES.md) | Major-vessel map predicts a little held-out heartbeat motion (beats shifted maps p = 0.02; scrambled p = 0.065; fake rhythm flat); motion-only source map ranks major vessels high (AUC 0.77) but not significantly (p ≈ 0.17). Major-vessel mapping not yet verified in 2D |
 | 2026-11-16 | [Pulse-timing maps](results/timing/TIMING_NOTES.md) | Stable per-spot pulse timing (±~10 ms, half-vs-half r = 0.60), but it does not single out vessels (AUC 0.54 after removing broad patterns) |
 | 2026-11-16 | [Heartbeat tracked without ECG (plan A)](results/beatlocked/BEATLOCKED_NOTES.md) | 75 bpm tracked through all joins; local motion map is heartbeat-locked (fake-rhythm control flat); ring around vessels +0.29 µm (p = 0.013, replication set) |
 | 2026-11-16 | [Full dataset, all 216 recordings](results/full/FULL_NOTES.md) | Repeatable pulse-locked local motion; 1–2 mm ring around vessels moves more in step (replicated, p = 0.013), but not yet separable from other ~1 s motion; above/below hint did not replicate |
