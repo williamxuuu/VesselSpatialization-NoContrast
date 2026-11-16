@@ -7,7 +7,10 @@ not require downloading the whole file.
 """
 from __future__ import annotations
 
-import tomllib
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python < 3.11
+    import tomli as tomllib
 from dataclasses import dataclass
 from pathlib import Path
 

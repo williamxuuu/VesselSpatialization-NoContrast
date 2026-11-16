@@ -4,3 +4,4 @@ h5py>=3.10
 fsspec>=2024.2
 aiohttp>=3.9
 matplotlib>=3.8
+tomli>=2.0; python_version < "3.11"

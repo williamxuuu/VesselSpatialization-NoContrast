@@ -28,11 +28,15 @@ with microbubbles infused.
 $$d_{t} - d_{t-1} = \frac{c}{4\pi f_0}\,\arg\!\Big(\sum_{\text{kernel}} s^{*}_{t-1}\, s_{t}\Big)$$
 
    with $c = 1600$ m/s and $f_0 = 2$ MHz (≈ 64 µm per radian).
-5. **Join recordings on one clock.** Recordings are separated by short dead times. Each gap is estimated by
+5. **(Superseded) Join recordings on one clock.** Recordings are separated by short dead times. Each gap is estimated by
    matching the decorrelation across the join to the decorrelation-vs-lag curve inside the recordings,
    then bridged by linear interpolation (`vsnc/stitch.py`).
-6. **Find the heartbeat from the data itself** (no ECG): the dominant spectral peak of the global tissue
-   displacement in 0.6–2.5 Hz (`vsnc/cardiac.py`).
+6. **Per-recording, gap-free analysis (current main method, `vsnc/per_recording.py`).** Recordings are
+   separated by dead times we cannot measure reliably, so each 1.08 s recording is analyzed on its own:
+   it is longer than one heartbeat, so a sliding window exactly one heart period long always covers every
+   phase of the cycle, even when the recording starts mid-beat. Each pixel is measured *relative to that
+   recording's own global pulse*, and the 22+ recordings are averaged as independent repeats. The heart
+   rate is chosen from within-recording fits of the global motion, not from the maps.
 7. **Heartbeat-locked maps.** After removing bulk motion and uniform strain (a best-fit plane per time
    point), per-pixel amplitude at the heart rate and its 2nd harmonic:
 
@@ -42,10 +46,30 @@ $$A(\mathbf{r})\,e^{i\varphi(\mathbf{r})} = \frac{2}{N}\sum_{t} d(\mathbf{r},t)\
 
 ## Run
 
+### Overnight on your own machine (all 216 recordings, CPU only)
+
+```bash
+git clone https://github.com/williamxuuu/VesselSpatialization-NoContrast.git
+cd VesselSpatialization-NoContrast
+bash scripts/run_full.sh            # creates .venv, installs deps, keeps the Mac awake, logs to work/extract_full.log
+```
+
+Needs Python 3.9+. Expect roughly 1–1.5 min per recording (mostly the ~475 MB download), ~12 GB of
+features in `work/features/`, and ~5.5 GB peak RAM. It is resumable: rerun the same command after any
+interruption and finished recordings are skipped. Then:
+
+```bash
+source .venv/bin/activate
+python -I scripts/analyze_per_recording.py configs/full_local.toml --start 0 --stop 216
+```
+
+### Small runs (as used for the preliminary results)
+
 ```bash
 pip install -r requirements.txt
 python -I scripts/extract.py configs/prelim.toml --start 0 --stop 25    # ~1–2 min per recording on 2 CPU cores
-python -I scripts/analyze_prelim.py configs/prelim.toml --start 0 --stop 22 --gap-mode capped   # writes results/
+python -I scripts/analyze_prelim.py configs/prelim.toml --start 0 --stop 22 --gap-mode capped   # stitched version (superseded)
+python -I scripts/analyze_per_recording.py configs/prelim.toml --start 0 --stop 22 --sweep     # per-recording version
 ```
 
 Feature files (~50 MB per recording) go to `output.features_dir` in the config, outside the repo.

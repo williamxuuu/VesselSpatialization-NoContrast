@@ -1,0 +1,25 @@
+# All 216 recordings, run on your own machine (CPU only). Paths are relative to the repo root.
+[data]
+url = "https://pub-9c1be6312b2441eb8732660783d9ee81.r2.dev/sanitized_neutral_ultratrace.h5"
+user_agent = "ultratrace-ulm"
+local_cache = ""                          # nothing cached locally; every recording is streamed
+acquisitions = { start = 0, stop = 216 }
+
+[slice]
+x_min_mm = -20.0
+x_max_mm = 20.0
+dx_mm = 0.25
+dz_mm = 0.20
+y_mm = 0.0
+
+[clutter]
+svd_tissue_components = 24
+
+[motion]
+depth_bands = 6
+smooth_px = [5, 5]
+
+[output]
+features_dir = "work/features"
+cache_dir = "work/cache"
+results_dir = "results/full"
