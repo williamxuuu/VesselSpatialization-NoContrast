@@ -26,7 +26,16 @@ from .cardiac import remove_affine
 
 
 def recording_displacement(f: dict, um_per_rad: float, smooth=(5, 5), key: str = "tis_lag1") -> np.ndarray:
-    """(F, Z, X) float32 displacement in um, frame 0 = 0, from one recording's lag-1 products."""
+    """(F, Z, X) float32 displacement in um, frame 0 = 0.
+
+    Accepts full features (complex lag-1 products, smoothed here) or compact ones
+    (``tis_dphase``: already-smoothed per-frame phase from ``extract_lowmem.py``).
+    """
+    if "tis_dphase" in f:
+        dph = f["tis_dphase"].astype(np.float32)
+        out = np.zeros((dph.shape[0] + 1,) + dph.shape[1:], np.float32)
+        np.cumsum(dph * um_per_rad, axis=0, out=out[1:])
+        return out
     lag1 = f[key]
     out = np.zeros((lag1.shape[0] + 1,) + lag1.shape[1:], np.float32)
     for i, c in enumerate(lag1):

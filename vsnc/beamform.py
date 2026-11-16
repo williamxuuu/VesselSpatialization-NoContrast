@@ -78,7 +78,7 @@ def _block(cfg, pts, rx, tx_full, n_time, sign):
 
 class SliceBeamformer:
     def __init__(self, cfg: dict, grid: SliceGrid, tx_delays, tx_delays_elev, iq_shape, cache_dir=None,
-                 sign: int | None = None, chunk: int = 3000):
+                 sign: int | None = None, chunk: int = 1500):
         self.cfg, self.grid = cfg, grid
         _, n_ang, n_rows, n_cols, n_time = iq_shape
         self.n_time = n_time
@@ -128,6 +128,23 @@ class SliceBeamformer:
             b = M @ iq_pre[:, a].reshape(n_f, -1).T
             out = b if out is None else out + b
         return out
+
+    def angle_matrices(self, sign: int):
+        """Yield the per-angle sparse matrices one at a time (from the disk cache when present)."""
+        pts = self.grid.points()
+        for a in range(self.tx_full.shape[0]):
+            f = self.cache_dir / f"bf_{self._key(sign)}_a{a}.npz" if self.cache_dir else None
+            if f is not None and f.exists():
+                yield sp.load_npz(f).tocsr()
+                continue
+            parts = [_block(self.cfg, pts[p0:p0 + self.chunk], self.rx, self.tx_full[a:a + 1], self.n_time, sign)[0]
+                     for p0 in range(0, len(pts), self.chunk)]
+            M = sp.vstack(parts).tocsr()
+            del parts
+            if f is not None:
+                self.cache_dir.mkdir(parents=True, exist_ok=True)
+                sp.save_npz(f, M)
+            yield M
 
     def __call__(self, iq_pre: np.ndarray) -> np.ndarray:
         """iq_pre: preprocessed (frames, angles, rows, cols, time). Returns (frames, z, x) complex64."""

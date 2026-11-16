@@ -153,7 +153,10 @@ def main():
     tag = f"perrec_acq{ids[0]:02d}-{ids[-1]:02d}"
 
     def loader(i, key="tis_lag1", suffix=""):
-        return lambda: {"tis_lag1": np.load(fdir / f"acq{i:03d}{suffix}.npz")[key]}
+        def load():
+            z = np.load(fdir / f"acq{i:03d}{suffix}.npz")
+            return {"tis_dphase": z["tis_dphase"]} if (key == "tis_lag1" and "tis_dphase" in z.files) else {"tis_lag1": z[key]}
+        return load
 
     base = [loader(i) for i in ids]
     blood, bmode = 0, 0
