@@ -64,6 +64,12 @@ def main():
     deep = slice(2, None)
     p_deep = p[:, deep].mean(1)
     hr = cardiac.heart_rate(f, p_deep)
+    from scipy.signal import find_peaks
+    band = (f >= 0.3) & (f <= 5)
+    pk, _ = find_peaks(p_deep[band])
+    top = sorted(pk, key=lambda i: -p_deep[band][i])[:5]
+    top_peaks = [dict(f_hz=round(float(f[band][i]), 3), rel_power=round(float(p_deep[band][i] / p_deep[band][top[0]]), 3))
+                 for i in top]
     fc = hr["f_hz"]
     # harmonic check
     h2 = float(np.interp(2 * fc, f, p_deep) / np.median(p_deep[(f >= 0.6) & (f <= 5)]))
@@ -98,6 +104,7 @@ def main():
                    missing_ms=round((b["lag_frames"] - 1) / fs * 1e3, 1)) for b in bounds],
         heart=dict(**{k: round(v, 3) for k, v in hr.items()}, second_harmonic_to_median=round(h2, 2)),
         respiration_peak_hz=round(resp_f, 3),
+        top_spectral_peaks_0p3_5hz=top_peaks,
         global_peak_to_peak_um={f"{band_mm[i]:.0f}mm": round(float(np.ptp(wmean[:, i])), 2) for i in range(len(band_mm))},
         map_median_um=dict(pulsatility=float(np.median(puls[m])), control=float(np.median(ctrl[m])),
                            total_at_fc=float(np.median(total_amp[m]))),
@@ -116,11 +123,7 @@ def main():
     show = [1, 3, 5]
     for c, i in zip(SERIES, show):
         ax.plot(t, dg[:, i] - dg[0, i], color=c, lw=1.4, label=f"{band_mm[i]:.0f} mm deep")
-    for b in bounds:
-        pass
-    k0 = 0
-    for k, f_ in enumerate(feats):
-        k0 = fidx[k * 240] if k else 0
+    for k in range(1, len(feats)):
         ax.axvline(fidx[k * 240] / fs, color=GRID, lw=0.8, zorder=0)
     ax.set_xlim(0, t[-1]); ax.grid(axis="y", color=GRID, lw=0.8); ax.set_axisbelow(True)
     ax.set_xlabel("time (s), gap-corrected; faint lines = recording starts"); ax.set_ylabel("displacement (µm)")
@@ -133,9 +136,11 @@ def main():
     for mlt in (1, 2, 3):
         ax.axvline(mlt * fc, color=MUTED, lw=1, ls=(0, (3, 3)))
     ax.text(fc, ax.get_ylim()[1], f" {hr['bpm']:.0f} bpm", color=INK, fontsize=8, va="top")
+    sel = (f > 0.3) & (f < 6)
+    ax.set_ylim(np.percentile(p[sel][:, show], 2) / 3, p[sel][:, show].max() * 3)
     ax.set_xlim(0, 6); ax.set_xlabel("frequency (Hz)"); ax.set_ylabel("power (µm²/Hz)")
     ax.grid(color=GRID, lw=0.8); ax.set_axisbelow(True); ax.legend(frameon=False, fontsize=8, loc="upper right")
-    title(ax, "B · Spectrum (0.4 Hz high-pass); dashes = HR × 1, 2, 3")
+    title(ax, "B · Spectrum; dashes = HR × 1, 2, 3")
 
     ax = fig.add_subplot(gs[1, 1])
     for c, i in zip(SERIES, show):
@@ -144,7 +149,7 @@ def main():
                         wmean[:, i] - wmean[:, i].mean() + wsd[:, i] / np.sqrt(T / fs * fc), color=c, alpha=0.15, lw=0)
     ax.set_xlabel("cardiac phase (fraction of one beat)"); ax.set_ylabel("displacement (µm)")
     ax.grid(color=GRID, lw=0.8); ax.set_axisbelow(True)
-    title(ax, f"C · Beat-locked average (period {1 / fc:.2f} s), ±SEM")
+    title(ax, f"C · Beat-locked average ({1 / fc:.2f} s), ±SEM")
 
     ax = fig.add_subplot(gs[1, 2])
     gap_ms = [s["missing_ms"] for s in stats["gaps"]]
@@ -158,7 +163,7 @@ def main():
     # ---------- Figure 2: maps ----------
     ext = [x_mm[0], x_mm[-1], z_mm[-1], z_mm[0]]
     fig = plt.figure(figsize=(14, 8.6), dpi=150)
-    gs = fig.add_gridspec(2, 3, hspace=0.38, wspace=0.28)
+    gs = fig.add_gridspec(2, 3, hspace=0.38, wspace=0.42)
 
     def img(pos, data, cmap, ttl, label, vmin=None, vmax=None):
         ax = fig.add_subplot(gs[pos])
