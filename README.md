@@ -1,0 +1,62 @@
+# VesselSpatialization-NoContrast
+
+**Goal:** find brain vessels *without* contrast agent, using the part of the ultrasound signal that
+ultrasound localization microscopy (ULM) throws away.
+
+ULM pipelines remove slow-moving tissue with a temporal SVD ("clutter filtering") and keep only fast
+microbubble echoes. But brain tissue pulses with every heartbeat, and tissue near arteries should pulse
+differently from tissue far from them. This project asks whether heartbeat-locked motion in the
+discarded tissue signal can map vessels, using the contrast ULM map from the *same recording* as free
+ground truth.
+
+Data: [Aleph Neuro's open `braindump` sample](https://github.com/alephneuro/braindump): one transcranial
+3D acquisition of a human brain, 216 recordings × 240 frames at 222.4 Hz (≈ 4 min), 2 MHz, depth 1–4 cm,
+with microbubbles infused.
+
+> Status: **preliminary / work in progress.** Pipelines here are first versions and will change.
+
+## Method (current version)
+
+1. **Stream, don't store.** Each recording (~475 MB compressed) is read from Aleph's public HDF5 with HTTP
+   range requests, reduced to features, and discarded (`scripts/extract.py`).
+2. **Beamform one slice on CPU.** A sparse-matrix delay-and-sum port of their GPU beamformer produces the
+   central elevation slice (`vsnc/beamform.py`; 154 × 161 px, 0.2 × 0.25 mm).
+3. **Split tissue from blood.** Per recording, the top 24 of 240 singular components are "tissue"; the rest
+   is the blood/bubble signal ULM uses (`vsnc/features.py`).
+4. **Measure tissue motion.** Axial displacement from the phase of the lag-1 autocorrelation (Kasai):
+
+$$d_{t} - d_{t-1} = \frac{c}{4\pi f_0}\,\arg\!\Big(\sum_{\text{kernel}} s^{*}_{t-1}\, s_{t}\Big)$$
+
+   with $c = 1600$ m/s and $f_0 = 2$ MHz (≈ 64 µm per radian).
+5. **Join recordings on one clock.** Recordings are separated by short dead times. Each gap is estimated by
+   matching the decorrelation across the join to the decorrelation-vs-lag curve inside the recordings,
+   then bridged by linear interpolation (`vsnc/stitch.py`).
+6. **Find the heartbeat from the data itself** (no ECG): the dominant spectral peak of the global tissue
+   displacement in 0.6–2.5 Hz (`vsnc/cardiac.py`).
+7. **Heartbeat-locked maps.** After removing bulk motion and uniform strain (a best-fit plane per time
+   point), per-pixel amplitude at the heart rate and its 2nd harmonic:
+
+$$A(\mathbf{r})\,e^{i\varphi(\mathbf{r})} = \frac{2}{N}\sum_{t} d(\mathbf{r},t)\, e^{-i 2\pi f_c t}$$
+
+   compared against the same estimator *between* harmonics (control) and against the bubble power map.
+
+## Run
+
+```bash
+pip install -r requirements.txt
+python -I scripts/extract.py configs/prelim.toml --start 0 --stop 25    # ~1–2 min per recording on 2 CPU cores
+python -I scripts/analyze_prelim.py configs/prelim.toml                # writes results/
+```
+
+Feature files (~50 MB per recording) go to `output.features_dir` in the config, outside the repo.
+
+## Known limitations (current version)
+
+- One 2D slice, not the 3D volume; the bubble map is SVD power Doppler, not the official ULM track map.
+- The CPU beamformer is not yet validated pixel-for-pixel against Aleph's `mach` GPU output.
+- One subject, one session: any map comparison is a proof of concept, not a validated method.
+- Tissue/blood split uses a fixed SVD cutoff; some bubble signal can leak into the "tissue" part.
+
+## Results log
+
+See [`results/`](results/) for figures and `prelim_summary.json`.

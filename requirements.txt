@@ -1,0 +1,6 @@
+numpy>=1.26
+scipy>=1.11
+h5py>=3.10
+fsspec>=2024.2
+aiohttp>=3.9
+matplotlib>=3.8

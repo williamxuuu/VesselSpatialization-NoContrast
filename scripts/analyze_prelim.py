@@ -1,0 +1,198 @@
+"""Preliminary heartbeat-feasibility analysis.
+
+Q1. Is there a heartbeat in the tissue signal ULM discards?  (global trace, spectrum, beat-folded waveform)
+Q2. Does heartbeat-locked local tissue motion line up with where the bubbles (vessels) are?
+    (per-pixel pulsatility map vs. the SVD blood/bubble power map, with an off-harmonic control)
+
+    python -I scripts/analyze_prelim.py configs/prelim.toml
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import matplotlib
+import numpy as np
+from scipy.stats import spearmanr
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from vsnc import cardiac, stitch  # noqa: E402
+from vsnc.io import load_config  # noqa: E402
+
+INK, MUTED, GRID = "#1f1f1e", "#6b6a64", "#e4e3de"
+SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300"]
+plt.rcParams.update({"font.size": 9, "axes.edgecolor": MUTED, "axes.labelcolor": INK, "xtick.color": MUTED,
+                     "ytick.color": MUTED, "axes.spines.top": False, "axes.spines.right": False})
+
+
+def title(ax, s):
+    ax.set_title(s, loc="left", color=INK, fontsize=10)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("config")
+    a = ap.parse_args()
+    conf = load_config(a.config)
+    fdir = Path(conf["output"]["features_dir"])
+    rdir = Path(conf["output"]["results_dir"]); rdir.mkdir(parents=True, exist_ok=True)
+    cfg = json.loads((fdir / "acq_config.json").read_text())
+    g = np.load(fdir / "grid.npz")
+    z_mm, x_mm = g["z_m"] * 1e3, g["x_m"] * 1e3
+    fs = cfg["frame_rate_hz"]
+    um_per_rad = cfg["speed_of_sound_m_s"] / (4 * np.pi * cfg["tx_freq_hz"]) * 1e6
+
+    feats = stitch.load_features(fdir)
+    acqs = [int(f["acq"]) for f in feats]
+    assert acqs == list(range(acqs[0], acqs[0] + len(acqs))), f"need consecutive acquisitions, got {acqs}"
+    edges = feats[0]["band_edges"]
+    band_mm = [(cfg["start_depth_m"] + (e0 + e1) / 2 / cfg["sampling_rate_hz"] * cfg["speed_of_sound_m_s"] / 2) * 1e3
+               for e0, e1 in zip(edges[:-1], edges[1:])]
+
+    # ---------- Q1: global heartbeat ----------
+    fidx, disp, bounds = stitch.global_displacement(feats, um_per_rad)
+    dg = stitch.to_uniform(fidx, disp)                 # (T, B)
+    T = dg.shape[0]
+    t = np.arange(T) / fs
+    hp = cardiac.highpass(dg, fs, 0.4)
+    f, p = cardiac.psd(hp, fs)
+    deep = slice(2, None)
+    p_deep = p[:, deep].mean(1)
+    hr = cardiac.heart_rate(f, p_deep)
+    fc = hr["f_hz"]
+    # harmonic check
+    h2 = float(np.interp(2 * fc, f, p_deep) / np.median(p_deep[(f >= 0.6) & (f <= 5)]))
+    f_raw, p_raw = cardiac.psd(dg, fs, seg_s=16)
+    resp_m = (f_raw >= 0.1) & (f_raw <= 0.5)
+    resp_f = float(f_raw[resp_m][np.argmax(p_raw[resp_m, deep].mean(1))])
+    phase, wmean, wsd = cardiac.fold(hp, fs, 1 / fc)
+
+    # ---------- Q2: per-pixel heartbeat-locked motion ----------
+    dp = stitch.pixel_displacement(feats, fidx, um_per_rad, tuple(conf["motion"]["smooth_px"]))
+    dp = stitch.to_uniform(fidx, dp)
+    dp = cardiac.highpass(dp, fs, 0.4).astype(np.float32)
+    total_amp = np.abs(cardiac.project(dp, fs, fc))
+    dl = cardiac.remove_affine(dp, z_mm, x_mm)
+    del dp
+    A = {m: np.abs(cardiac.project(dl, fs, m * fc)) for m in (1.0, 2.0, 1.5, 2.5)}
+    puls = np.sqrt(A[1.0] ** 2 + A[2.0] ** 2)          # heartbeat-locked local motion
+    ctrl = np.sqrt(A[1.5] ** 2 + A[2.5] ** 2)          # same estimator between harmonics (noise floor)
+    blood = np.mean([fe["pd_blood"] for fe in feats], 0)
+    bmode = np.mean([fe["bmode"] for fe in feats], 0)
+
+    m = np.zeros_like(blood, bool); m[8:-8, 8:-8] = True   # drop smoothing borders
+    lb, lp, lc, lbm = (np.log(v[m]) for v in (blood, puls, ctrl, bmode))
+
+    def partial(y, x, cov):
+        r = lambda u: u - np.polyval(np.polyfit(cov, u, 1), cov)  # noqa: E731
+        return float(spearmanr(r(y), r(x))[0])
+
+    stats = dict(
+        n_acquisitions=len(feats), acquisitions=[acqs[0], acqs[-1]], duration_s=float(T / fs),
+        gaps=[dict(after_acq=b["after_acq"], rho=float(b["rho"]), sep_frames=round(b["lag_frames"], 1),
+                   missing_ms=round((b["lag_frames"] - 1) / fs * 1e3, 1)) for b in bounds],
+        heart=dict(**{k: round(v, 3) for k, v in hr.items()}, second_harmonic_to_median=round(h2, 2)),
+        respiration_peak_hz=round(resp_f, 3),
+        global_peak_to_peak_um={f"{band_mm[i]:.0f}mm": round(float(np.ptp(wmean[:, i])), 2) for i in range(len(band_mm))},
+        map_median_um=dict(pulsatility=float(np.median(puls[m])), control=float(np.median(ctrl[m])),
+                           total_at_fc=float(np.median(total_amp[m]))),
+        spearman_vs_blood=dict(pulsatility=float(spearmanr(lp, lb)[0]), control=float(spearmanr(lc, lb)[0])),
+        spearman_vs_blood_partial_bmode=dict(pulsatility=partial(lp, lb, lbm), control=partial(lc, lb, lbm)),
+    )
+    (rdir / "prelim_summary.json").write_text(json.dumps(stats, indent=2))
+    np.savez_compressed(rdir / "prelim_maps.npz", puls=puls, ctrl=ctrl, total=total_amp, blood=blood, bmode=bmode,
+                        x_mm=x_mm, z_mm=z_mm, fc=fc)
+    print(json.dumps(stats, indent=2))
+
+    # ---------- Figure 1: heartbeat ----------
+    fig = plt.figure(figsize=(13, 8), dpi=150)
+    gs = fig.add_gridspec(2, 3, height_ratios=[1, 1], hspace=0.45, wspace=0.3)
+    ax = fig.add_subplot(gs[0, :])
+    show = [1, 3, 5]
+    for c, i in zip(SERIES, show):
+        ax.plot(t, dg[:, i] - dg[0, i], color=c, lw=1.4, label=f"{band_mm[i]:.0f} mm deep")
+    for b in bounds:
+        pass
+    k0 = 0
+    for k, f_ in enumerate(feats):
+        k0 = fidx[k * 240] if k else 0
+        ax.axvline(fidx[k * 240] / fs, color=GRID, lw=0.8, zorder=0)
+    ax.set_xlim(0, t[-1]); ax.grid(axis="y", color=GRID, lw=0.8); ax.set_axisbelow(True)
+    ax.set_xlabel("time (s), gap-corrected; faint lines = recording starts"); ax.set_ylabel("displacement (µm)")
+    ax.legend(frameon=False, ncol=3, loc="upper left", fontsize=8)
+    title(ax, f"A · Tissue displacement along the beam, recordings {acqs[0]}–{acqs[-1]} ({T / fs:.1f} s)")
+
+    ax = fig.add_subplot(gs[1, 0])
+    for c, i in zip(SERIES, show):
+        ax.semilogy(f, p[:, i], color=c, lw=1.4, label=f"{band_mm[i]:.0f} mm")
+    for mlt in (1, 2, 3):
+        ax.axvline(mlt * fc, color=MUTED, lw=1, ls=(0, (3, 3)))
+    ax.text(fc, ax.get_ylim()[1], f" {hr['bpm']:.0f} bpm", color=INK, fontsize=8, va="top")
+    ax.set_xlim(0, 6); ax.set_xlabel("frequency (Hz)"); ax.set_ylabel("power (µm²/Hz)")
+    ax.grid(color=GRID, lw=0.8); ax.set_axisbelow(True); ax.legend(frameon=False, fontsize=8, loc="upper right")
+    title(ax, "B · Spectrum (0.4 Hz high-pass); dashes = HR × 1, 2, 3")
+
+    ax = fig.add_subplot(gs[1, 1])
+    for c, i in zip(SERIES, show):
+        ax.plot(phase, wmean[:, i] - wmean[:, i].mean(), color=c, lw=2)
+        ax.fill_between(phase, wmean[:, i] - wmean[:, i].mean() - wsd[:, i] / np.sqrt(T / fs * fc),
+                        wmean[:, i] - wmean[:, i].mean() + wsd[:, i] / np.sqrt(T / fs * fc), color=c, alpha=0.15, lw=0)
+    ax.set_xlabel("cardiac phase (fraction of one beat)"); ax.set_ylabel("displacement (µm)")
+    ax.grid(color=GRID, lw=0.8); ax.set_axisbelow(True)
+    title(ax, f"C · Beat-locked average (period {1 / fc:.2f} s), ±SEM")
+
+    ax = fig.add_subplot(gs[1, 2])
+    gap_ms = [s["missing_ms"] for s in stats["gaps"]]
+    ax.bar(np.arange(len(gap_ms)) + acqs[0] + 0.5, gap_ms, width=0.7, color=SERIES[0])
+    ax.set_xlabel("join after recording"); ax.set_ylabel("estimated dead time (ms)")
+    ax.grid(axis="y", color=GRID, lw=0.8); ax.set_axisbelow(True)
+    title(ax, "D · Gaps between recordings")
+    fig.savefig(rdir / "prelim_heartbeat.png", bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+
+    # ---------- Figure 2: maps ----------
+    ext = [x_mm[0], x_mm[-1], z_mm[-1], z_mm[0]]
+    fig = plt.figure(figsize=(14, 8.6), dpi=150)
+    gs = fig.add_gridspec(2, 3, hspace=0.38, wspace=0.28)
+
+    def img(pos, data, cmap, ttl, label, vmin=None, vmax=None):
+        ax = fig.add_subplot(gs[pos])
+        im = ax.imshow(data, cmap=cmap, extent=ext, vmin=vmin, vmax=vmax, aspect="equal")
+        cb = fig.colorbar(im, ax=ax, fraction=0.035, pad=0.02); cb.set_label(label, color=MUTED, fontsize=8)
+        cb.outline.set_visible(False)
+        ax.set_xlabel("lateral (mm)"); ax.set_ylabel("depth (mm)"); title(ax, ttl)
+        return ax
+
+    db = lambda v: 10 * np.log10(v / v.max())  # noqa: E731
+    img((0, 0), db(bmode ** 2), "gray", "A · B-mode (mean over recordings)", "dB", -40, 0)
+    img((0, 1), db(blood), "magma", "B · Bubble/blood power (what ULM uses)", "dB", -25, 0)
+    hi = np.percentile(puls[m], 99)
+    img((0, 2), puls, "viridis", f"C · Local heartbeat-locked motion ({fc:.2f} Hz + 2×)", "µm", 0, hi)
+    img((1, 0), ctrl, "viridis", "D · Same estimator between harmonics (control)", "µm", 0, hi)
+    img((1, 1), total_amp, "viridis", "E · Total motion at heart rate (incl. bulk)", "µm", 0,
+        np.percentile(total_amp[m], 99))
+
+    ax = fig.add_subplot(gs[1, 2])
+    q = np.quantile(lb, np.linspace(0, 1, 11))
+    cen, mp, mc = [], [], []
+    for lo, hi_ in zip(q[:-1], q[1:]):
+        s = (lb >= lo) & (lb <= hi_)
+        cen.append(np.median(lb[s])); mp.append(np.median(np.exp(lp[s]))); mc.append(np.median(np.exp(lc[s])))
+    cen = 10 * np.log10(np.exp(np.array(cen)) / blood.max())
+    ax.plot(cen, mp, color=SERIES[0], lw=2, marker="o", ms=6, label="heartbeat-locked")
+    ax.plot(cen, mc, color=SERIES[1], lw=2, marker="o", ms=6, label="control (between harmonics)")
+    ax.set_xlabel("bubble/blood power decile (dB)"); ax.set_ylabel("median local motion (µm)")
+    ax.grid(color=GRID, lw=0.8); ax.set_axisbelow(True); ax.legend(frameon=False, fontsize=8)
+    title(ax, f"F · Motion vs. bubble power (ρ = {stats['spearman_vs_blood']['pulsatility']:.2f} vs "
+              f"{stats['spearman_vs_blood']['control']:.2f})")
+    fig.savefig(rdir / "prelim_maps.png", bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+
+
+if __name__ == "__main__":
+    main()
