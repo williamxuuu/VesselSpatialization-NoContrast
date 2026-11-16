@@ -85,5 +85,6 @@ Feature files (~50 MB per recording) go to `output.features_dir` in the config, 
 
 | Date | Run | Headline |
 | --- | --- | --- |
+| 2026-11-16 | [Heartbeat tracked without ECG (plan A)](results/beatlocked/BEATLOCKED_NOTES.md) | 75 bpm tracked through all joins; local motion map is heartbeat-locked (fake-rhythm control flat); ring around vessels +0.29 µm (p = 0.013, replication set) |
 | 2026-11-16 | [Full dataset, all 216 recordings](results/full/FULL_NOTES.md) | Repeatable pulse-locked local motion; 1–2 mm ring around vessels moves more in step (replicated, p = 0.013), but not yet separable from other ~1 s motion; above/below hint did not replicate |
 | 2026-11-16 | [Preliminary heartbeat check, recordings 0–21](results/PRELIM_NOTES.md) | ~75 bpm rhythm in discarded tissue motion (few µm); no vessel-specific local pulsation above a matched control yet |
