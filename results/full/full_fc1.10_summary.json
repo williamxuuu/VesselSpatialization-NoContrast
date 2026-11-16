@@ -1,0 +1,196 @@
+{
+  "n_recordings": 216,
+  "excluded_high_motion": [
+    25,
+    33,
+    36,
+    37,
+    107,
+    171,
+    206
+  ],
+  "n_used": 209,
+  "heart_rate": {
+    "fc_from_r2": 1.1,
+    "fc_used": 1.1,
+    "bpm": 66.0
+  },
+  "bulk_motion_um": {
+    "median": 4.307775185056016,
+    "cutoff": 10.019330729874559
+  },
+  "all_used": {
+    "raw": {
+      "observed": {
+        "vessel_minus_rest": 0.5785137414932251,
+        "ring_minus_rest": 0.814180314540863,
+        "dipole_above_minus_below": -0.21116402745246887
+      },
+      "p_one_sided_vs_random_location": {
+        "vessel_minus_rest": 0.30564784053156147,
+        "ring_minus_rest": 0.019933554817275746,
+        "dipole_above_minus_below": 0.17940199335548174
+      },
+      "null_2p5_97p5": {
+        "vessel_minus_rest": [
+          -0.6783272132277489,
+          1.0415133237838745
+        ],
+        "ring_minus_rest": [
+          -0.35732851326465603,
+          0.7370700195431705
+        ],
+        "dipole_above_minus_below": [
+          -0.43697462752461436,
+          0.4469784356653685
+        ]
+      }
+    },
+    "highpass_3mm": {
+      "observed": {
+        "vessel_minus_rest": 0.010659833438694477,
+        "ring_minus_rest": 0.2557471990585327,
+        "dipole_above_minus_below": -0.19002649188041687
+      },
+      "p_one_sided_vs_random_location": {
+        "vessel_minus_rest": 0.5514950166112956,
+        "ring_minus_rest": 0.013289036544850499,
+        "dipole_above_minus_below": 0.15946843853820597
+      },
+      "null_2p5_97p5": {
+        "vessel_minus_rest": [
+          -0.2970662251114845,
+          0.43696125373244277
+        ],
+        "ring_minus_rest": [
+          -0.10253880750387907,
+          0.20113809145987022
+        ],
+        "dipole_above_minus_below": [
+          -0.40486597567796706,
+          0.42361517250537833
+        ]
+      }
+    },
+    "split_half_even_odd_r": 0.9936048579941673,
+    "split_half_first_second_r": 0.6852260696148536,
+    "median_repeatability_z": 7.575768121537226,
+    "median_z_rotation_null_95": 1.165041554264902
+  },
+  "replication_recordings_22_215": {
+    "raw": {
+      "observed": {
+        "vessel_minus_rest": 0.5771015882492065,
+        "ring_minus_rest": 0.8336268663406372,
+        "dipole_above_minus_below": -0.19105082750320435
+      },
+      "p_one_sided_vs_random_location": {
+        "vessel_minus_rest": 0.3222591362126246,
+        "ring_minus_rest": 0.019933554817275746,
+        "dipole_above_minus_below": 0.22591362126245848
+      },
+      "null_2p5_97p5": {
+        "vessel_minus_rest": [
+          -0.6897849306464195,
+          1.0647139638662333
+        ],
+        "ring_minus_rest": [
+          -0.3632059060037136,
+          0.7553286388516426
+        ],
+        "dipole_above_minus_below": [
+          -0.44468690156936647,
+          0.4881969928741454
+        ]
+      }
+    },
+    "highpass_3mm": {
+      "observed": {
+        "vessel_minus_rest": -0.0031227022409439087,
+        "ring_minus_rest": 0.2636982202529907,
+        "dipole_above_minus_below": -0.16618841886520386
+      },
+      "p_one_sided_vs_random_location": {
+        "vessel_minus_rest": 0.42524916943521596,
+        "ring_minus_rest": 0.013289036544850499,
+        "dipole_above_minus_below": 0.21926910299003322
+      },
+      "null_2p5_97p5": {
+        "vessel_minus_rest": [
+          -0.3220817819237709,
+          0.46203936338424656
+        ],
+        "ring_minus_rest": [
+          -0.11521806139498948,
+          0.20829416438937187
+        ],
+        "dipole_above_minus_below": [
+          -0.41734886914491653,
+          0.44628164470195714
+        ]
+      }
+    },
+    "split_half_even_odd_r": 0.9918172204571359,
+    "split_half_first_second_r": 0.6804426175803291,
+    "median_repeatability_z": 7.398072781809836,
+    "median_z_rotation_null_95": 1.2081081877338364
+  },
+  "recordings_0_21": {
+    "raw": {
+      "observed": {
+        "vessel_minus_rest": 0.5905171036720276,
+        "ring_minus_rest": 0.6488838195800781,
+        "dipole_above_minus_below": -0.38212618231773376
+      },
+      "p_one_sided_vs_random_location": {
+        "vessel_minus_rest": 0.22259136212624583,
+        "ring_minus_rest": 0.03986710963455149,
+        "dipole_above_minus_below": 0.016611295681063124
+      },
+      "null_2p5_97p5": {
+        "vessel_minus_rest": [
+          -0.6171880811452866,
+          0.8837130665779113
+        ],
+        "ring_minus_rest": [
+          -0.2934154011309147,
+          0.6676880374550819
+        ],
+        "dipole_above_minus_below": [
+          -0.33389548361301424,
+          0.44242107421159743
+        ]
+      }
+    },
+    "highpass_3mm": {
+      "observed": {
+        "vessel_minus_rest": 0.12781161069869995,
+        "ring_minus_rest": 0.18816359341144562,
+        "dipole_above_minus_below": -0.39265012741088867
+      },
+      "p_one_sided_vs_random_location": {
+        "vessel_minus_rest": 0.24584717607973422,
+        "ring_minus_rest": 0.036544850498338874,
+        "dipole_above_minus_below": 0.013289036544850499
+      },
+      "null_2p5_97p5": {
+        "vessel_minus_rest": [
+          -0.29705391079187393,
+          0.3260624192655086
+        ],
+        "ring_minus_rest": [
+          -0.11787985302507878,
+          0.2018692843616005
+        ],
+        "dipole_above_minus_below": [
+          -0.32706729993224143,
+          0.3966781795024872
+        ]
+      }
+    },
+    "split_half_even_odd_r": 0.8691305016585068,
+    "split_half_first_second_r": 0.904003819051709,
+    "median_repeatability_z": 3.3459593949106488,
+    "median_z_rotation_null_95": 1.3290554267843349
+  }
+}
