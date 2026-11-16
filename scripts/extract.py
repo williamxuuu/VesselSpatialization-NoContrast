@@ -16,7 +16,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from vsnc.beamform import SliceBeamformer, make_grid  # noqa: E402
-from vsnc.features import channel_features, slice_features  # noqa: E402
+from vsnc.features import channel_features, slice_features, tissue_sweep  # noqa: E402
 from vsnc.io import UltratraceSource, load_config, preprocess  # noqa: E402
 
 
@@ -26,6 +26,8 @@ def main():
     ap.add_argument("--start", type=int)
     ap.add_argument("--stop", type=int)
     ap.add_argument("--drop-cache", action="store_true", help="delete locally cached raw IQ after use")
+    ap.add_argument("--sweep-cutoffs", default=None,
+                    help="comma list of SVD tissue cutoffs; writes acqNNN_sweep.npz with tissue features per cutoff only")
     a = ap.parse_args()
 
     conf = load_config(a.config)
@@ -41,7 +43,8 @@ def main():
     bfm = None
 
     for acq in range(start, stop):
-        dest = fdir / f"acq{acq:03d}.npz"
+        sweep = [int(v) for v in a.sweep_cutoffs.split(",")] if a.sweep_cutoffs else None
+        dest = fdir / (f"acq{acq:03d}_sweep.npz" if sweep else f"acq{acq:03d}.npz")
         if dest.exists():
             print(f"[skip] acq {acq}", flush=True)
             continue
@@ -53,10 +56,16 @@ def main():
         if bfm is None:
             bfm = SliceBeamformer(cfg, grid, rec.tx_delays, rec.tx_delays_elev, x.shape, cache_dir=out["cache_dir"])
         t1 = time.time()
-        feats = channel_features(x, conf["motion"]["depth_bands"])
-        bf = bfm(x)
-        del x
-        feats.update(slice_features(bf, conf["clutter"]["svd_tissue_components"]))
+        if sweep:
+            bf = bfm(x)
+            del x
+            feats = tissue_sweep(bf, sweep)
+            feats["cutoffs"] = np.array(sweep)
+        else:
+            feats = channel_features(x, conf["motion"]["depth_bands"])
+            bf = bfm(x)
+            del x
+            feats.update(slice_features(bf, conf["clutter"]["svd_tissue_components"]))
         del bf
         tmp = dest.with_suffix(".tmp.npz")
         np.savez(tmp, acq=acq, bf_sign=bfm.sign, **feats)

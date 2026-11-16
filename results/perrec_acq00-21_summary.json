@@ -1,0 +1,155 @@
+{
+  "recordings": [
+    0,
+    21
+  ],
+  "heart_rate": {
+    "f_hz": 1.125,
+    "bpm": 67.5,
+    "method": "max mean within-recording R2 of trend + fc + 2fc fit to slice-mean motion"
+  },
+  "r2_curve": {
+    "f_hz": [
+      0.9,
+      0.925,
+      0.95,
+      0.975,
+      1.0,
+      1.025,
+      1.05,
+      1.075,
+      1.1,
+      1.125,
+      1.15,
+      1.175,
+      1.2,
+      1.225,
+      1.25,
+      1.275,
+      1.3,
+      1.325,
+      1.35,
+      1.375,
+      1.4,
+      1.425,
+      1.45,
+      1.475,
+      1.5,
+      1.525,
+      1.55,
+      1.575,
+      1.6,
+      1.625,
+      1.65,
+      1.675,
+      1.7
+    ],
+    "mean_r2": [
+      0.7147,
+      0.7175,
+      0.7205,
+      0.7237,
+      0.7271,
+      0.7305,
+      0.7337,
+      0.7365,
+      0.7387,
+      0.7397,
+      0.7393,
+      0.737,
+      0.7325,
+      0.7256,
+      0.7163,
+      0.7047,
+      0.6913,
+      0.6765,
+      0.6607,
+      0.6443,
+      0.6276,
+      0.6108,
+      0.594,
+      0.5774,
+      0.5611,
+      0.5448,
+      0.5288,
+      0.5127,
+      0.4966,
+      0.4804,
+      0.464,
+      0.4476,
+      0.4312
+    ]
+  },
+  "cutoff_24": {
+    "pulse_locked_vs_random_rotation": {
+      "observed": {
+        "vessel_minus_rest": 0.6803092360496521,
+        "ring_minus_rest": 0.6092495322227478,
+        "dipole_above_minus_below": -0.3611907660961151
+      },
+      "p_two_sided": {
+        "vessel_minus_rest": 0.0033222591362126247,
+        "ring_minus_rest": 0.0033222591362126247,
+        "dipole_above_minus_below": 0.0033222591362126247
+      }
+    },
+    "vessel_location_tests": {
+      "raw": {
+        "observed": {
+          "vessel_minus_rest": 0.6803092360496521,
+          "ring_minus_rest": 0.6092495322227478,
+          "dipole_above_minus_below": -0.3611907660961151
+        },
+        "p_one_sided_vs_random_location": {
+          "vessel_minus_rest": 0.1461794019933555,
+          "ring_minus_rest": 0.08970099667774087,
+          "dipole_above_minus_below": 0.019933554817275746
+        },
+        "null_2p5_97p5": {
+          "vessel_minus_rest": [
+            -0.6119844958186149,
+            0.8819512397050857
+          ],
+          "ring_minus_rest": [
+            -0.343986352533102,
+            0.6648291930556295
+          ],
+          "dipole_above_minus_below": [
+            -0.3366891697049141,
+            0.4268162325024603
+          ]
+        }
+      },
+      "highpass_3mm": {
+        "observed": {
+          "vessel_minus_rest": 0.2372289001941681,
+          "ring_minus_rest": 0.15672382712364197,
+          "dipole_above_minus_below": -0.3663845360279083
+        },
+        "p_one_sided_vs_random_location": {
+          "vessel_minus_rest": 0.10299003322259136,
+          "ring_minus_rest": 0.06976744186046512,
+          "dipole_above_minus_below": 0.009966777408637873
+        },
+        "null_2p5_97p5": {
+          "vessel_minus_rest": [
+            -0.26638289615511895,
+            0.33450470864772774
+          ],
+          "ring_minus_rest": [
+            -0.13291275948286058,
+            0.2006855610758064
+          ],
+          "dipole_above_minus_below": [
+            -0.30180536955595016,
+            0.3928249180316925
+          ]
+        }
+      }
+    },
+    "median_z_rotation_null_95": 1.2297497631966927,
+    "split_half_r": 0.8571059360525807,
+    "median_repeatability_z": 3.4761187051464972,
+    "frac_pixels_z_gt_2": 0.7103448275862069
+  }
+}

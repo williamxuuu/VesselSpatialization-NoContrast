@@ -59,3 +59,16 @@ def slice_features(bf: np.ndarray, k_tissue: int) -> dict:
         bmode=np.abs(bf).mean(0).astype(np.float32),
         svals=S.astype(np.float32),
     )
+
+
+def tissue_sweep(bf: np.ndarray, cutoffs) -> dict:
+    """Tissue-part features for several SVD cutoffs from one decomposition (for leakage tests)."""
+    F, Z, X = bf.shape
+    U, S, Vh = np.linalg.svd(bf.reshape(F, -1).T, full_matrices=False)
+    out = {}
+    for k in cutoffs:
+        t = ((U[:, :k] * S[:k]) @ Vh[:k]).T.reshape(F, Z, X).astype(np.complex64)
+        out[f"tis_lag1_k{k}"] = (np.conj(t[:-1]) * t[1:]).astype(np.complex64)
+        out[f"tis_first_k{k}"] = t[0]
+        out[f"tis_last_k{k}"] = t[-1]
+    return out
