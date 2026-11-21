@@ -1,11 +1,11 @@
-"""Pulse-timing maps from the beat-locked coefficients (no new data needed).
+"""Pulse-timing maps from the beat-locked coefficients (heartbeat-locked local motion).
 
 Each recording's beat-locked local-motion coefficient is rotated so the whole-slice pulse is real.
-The real part = motion in step with the pulse (used before); the imaginary part = motion a quarter cycle
+The real part = motion in step with the pulse ; the imaginary part = motion a quarter cycle
 ahead of it, which for small delays equals 2*pi*f*tau*A: a pixel that pulses EARLIER than the slice
 average (tau > 0) has a positive imaginary part. Converted to ms with the slice-average pulse amplitude A.
 
-    python -I scripts/analyze_timing.py --bundle work/perrec_bundle --features work/features --out results/timing
+    python -I scripts/analyze_pulse_timing.py --bundle work/bundle --features work/features --out results/pulse_timing
 """
 from __future__ import annotations
 
@@ -21,8 +21,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import analyze_full as A  # noqa: E402
+from vsnc import plotting as A  # noqa: E402
+from vsnc.vessel_tests import TEST_KEYS, run_tests  # noqa: E402
 from vsnc.vessel_tests import masks, spatial_highpass  # noqa: E402
 
 INK, MUTED, GRID, SERIES = A.INK, A.MUTED, A.GRID, A.SERIES
@@ -31,7 +31,7 @@ INK, MUTED, GRID, SERIES = A.INK, A.MUTED, A.GRID, A.SERIES
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bundle", required=True); ap.add_argument("--features", required=True)
-    ap.add_argument("--out", default="results/timing"); ap.add_argument("--period-s", type=float, default=0.80)
+    ap.add_argument("--out", default="results/pulse_timing"); ap.add_argument("--period-s", type=float, default=0.80)
     a = ap.parse_args()
     B, F, R = Path(a.bundle), Path(a.features), Path(a.out); R.mkdir(parents=True, exist_ok=True)
     g = np.load(F / "grid.npz"); z_mm, x_mm = g["z_m"] * 1e3, g["x_m"] * 1e3
@@ -47,8 +47,8 @@ def main():
             ref = np.mean(bm[f"{name}_g{h}"][keep])
             Xh = X[:, h - 1] * (np.conj(ref) / abs(ref))
             Q = -1j * Xh                       # real part of Q = imaginary part of Xh = timing component
-            comb, T = A.tests(Q[keep], M, z_mm, x_mm, 300)
-            _, Rp = A.tests(Q[keep & (acq >= 22)], M, z_mm, x_mm, 300)
+            comb, T = run_tests(Q[keep], M, z_mm, x_mm, 300)
+            _, Rp = run_tests(Q[keep & (acq >= 22)], M, z_mm, x_mm, 300)
             ms_per_um = 1e3 / (2 * np.pi * h * f0 * abs(ref))
             if name == "beat":
                 beat_scale[h] = ms_per_um
@@ -60,12 +60,12 @@ def main():
                                 all=T, replication_22_215=Rp)
             maps[(name, h)] = comb["mean"].real * ms_per_um   # ms lead
         out[name] = res
-    (R / "timing_summary.json").write_text(json.dumps(out, indent=1, default=float))
+    (R / "summary.json").write_text(json.dumps(out, indent=1, default=float))
     for name in ("beat", "ctrl"):
         for h in ("h1", "h2"):
             r = out[name][h]; hp = r["replication_22_215"]["highpass_3mm"]
             print(f"{name} {h}: |global| {r['global_amp_um']:.2f} um, 1 um = {r['ms_per_um']:.1f} ms, split-half r {r['split_half_first_second_r']:.2f}",
-                  {k: (round(hp['observed'][k] * r['ms_per_um'], 1), round(hp['p_one_sided_vs_random_location'][k], 3)) for k in A.KEYS})
+                  {k: (round(hp['observed'][k] * r['ms_per_um'], 1), round(hp['p_one_sided_vs_random_location'][k], 3)) for k in TEST_KEYS})
     # figure
     ext = [x_mm[0], x_mm[-1], z_mm[-1], z_mm[0]]
     fig = plt.figure(figsize=(14, 8.8), dpi=150); gs = fig.add_gridspec(2, 3, hspace=0.42, wspace=0.42)
@@ -92,13 +92,13 @@ def main():
     for j, (h, c_) in enumerate((("h1", SERIES[0]), ("h2", SERIES[2]))):
         r = out["beat"][h]; T2 = r["replication_22_215"]["highpass_3mm"]; s = r["ms_per_um"]
         xs = np.arange(3) + (j - 0.5) * 0.32
-        ax.bar(xs, [T2["observed"][k] * s for k in A.KEYS], width=0.3, color=c_, label={"h1": "fundamental", "h2": "2nd harmonic"}[h])
-        for xi, k in zip(xs, A.KEYS):
+        ax.bar(xs, [T2["observed"][k] * s for k in TEST_KEYS], width=0.3, color=c_, label={"h1": "fundamental", "h2": "2nd harmonic"}[h])
+        for xi, k in zip(xs, TEST_KEYS):
             lo, hi = T2["null_2p5_97p5"][k]; ax.plot([xi, xi], [lo * s, hi * s], color=INK, lw=1.5)
     ax.axhline(0, color=MUTED, lw=1); ax.set_xticks(range(3), ["on vessels", "1–2 mm ring", "above − below"])
     ax.set_ylabel("lead vs. elsewhere (ms)"); ax.legend(frameon=False, fontsize=8)
     ax.grid(axis="y", color=GRID, lw=0.8); ax.set_axisbelow(True); A.title(ax, "F · Timing tests, recordings 22–215")
-    fig.savefig(R / "timing.png", bbox_inches="tight", facecolor="white")
+    fig.savefig(R / "pulse_timing.png", bbox_inches="tight", facecolor="white")
 
 
 if __name__ == "__main__":

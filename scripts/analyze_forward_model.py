@@ -1,11 +1,11 @@
 """Forward-model test: do the major vessels (bubble map) explain the heartbeat tissue-motion map?
 Then the inverse: from motion alone, does a source scan light up the major vessels?
 
-Uses the beat-locked coefficients from Plan A (no new data). Held-out design: fit on the first half of
+Uses the heartbeat-locked local-motion coefficients. Held-out design: fit on the first half of
 the recordings in time, score on the second half, and vice versa. Every score is compared with the same
 procedure run on vessel maps moved to wrong places, and the whole thing is repeated on the fake 0.6 s rhythm.
 
-    python -I scripts/analyze_forward.py --bundle work/perrec_bundle --features work/features --out results/forward
+    python -I scripts/analyze_forward_model.py --bundle work/bundle --features work/features --out results/forward_model
 """
 from __future__ import annotations
 
@@ -23,8 +23,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import analyze_full as A  # noqa: E402
+from vsnc import plotting as A  # noqa: E402
+from vsnc.vessel_tests import TEST_KEYS, run_tests  # noqa: E402
 from vsnc import forward as FW  # noqa: E402
 
 INK, MUTED, GRID, SERIES = A.INK, A.MUTED, A.GRID, A.SERIES
@@ -33,7 +33,7 @@ INK, MUTED, GRID, SERIES = A.INK, A.MUTED, A.GRID, A.SERIES
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bundle", required=True); ap.add_argument("--features", required=True)
-    ap.add_argument("--out", default="results/forward"); ap.add_argument("--n-null", type=int, default=200)
+    ap.add_argument("--out", default="results/forward_model"); ap.add_argument("--n-null", type=int, default=200)
     a = ap.parse_args()
     B, F, R = Path(a.bundle), Path(a.features), Path(a.out); R.mkdir(parents=True, exist_ok=True)
     g = np.load(F / "grid.npz"); z, x = g["z_m"] * 1e3, g["x_m"] * 1e3
@@ -127,7 +127,7 @@ def main():
             if name == "beat" and te == "all":
                 show = (cand, sc)
     out["inverse_matched_filter"] = inv
-    (R / "forward_summary.json").write_text(json.dumps(out, indent=1, default=float))
+    (R / "summary.json").write_text(json.dumps(out, indent=1, default=float))
 
     # ---- figure
     ext = [x[0], x[-1], z[-1], z[0]]
@@ -186,7 +186,7 @@ def main():
     r = inv["beat/all"]
     ax.set_xlabel("lateral (mm)"); ax.set_ylabel("depth (mm)")
     A.title(ax, f"F · Sources from motion alone\nAUC {r['auc_major_vs_far']:.2f} vs shifted {r['shifted_median']:.2f} (p={r['p']:.2f})")
-    fig.savefig(R / "forward.png", bbox_inches="tight", facecolor="white")
+    fig.savefig(R / "forward_model.png", bbox_inches="tight", facecolor="white")
 
 
 if __name__ == "__main__":

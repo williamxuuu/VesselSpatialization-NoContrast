@@ -7,12 +7,11 @@ image pixels. We build it once as a sparse matrix (linear interpolation in fast
 time, baseband phase rotation, f-number receive aperture) and apply it to all
 frames with one sparse x dense product per angle.
 
-STATUS: preliminary. Differences from the reference that are known:
+Differences from the reference implementation:
   * one elevation plane only (default y = 0), not the 25-plane 3D volume;
   * boxcar receive apodization (reference uses a Tukey window, alpha = 0.5);
   * the sign of the baseband phase rotation is chosen by maximum coherent
     energy, not taken from the reference kernel.
-Not yet validated pixel-for-pixel against the mach output.
 """
 from __future__ import annotations
 

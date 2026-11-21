@@ -1,9 +1,8 @@
-"""Beat-locked (retrospectively gated) analysis: figure + summary from the staged bundle.
+"""ECG-free cardiac gating: heartbeat statistics and heartbeat-locked local tissue-motion maps.
 
-Inputs: global_lag1.npz (whole-slice motion per recording), beatlocked_{beat,ctrl}.npy and beatlocked_meta.npz
-(from work/beat_locked.py on the machine holding the features), meta.npz (bubble map, motion QC), grid.npz.
+Inputs (from scripts/build_bundle.py): global_lag1.npz, beatlocked_{beat,ctrl}.npy, beatlocked_meta.npz, meta.npz.
 
-    python -I scripts/analyze_beatlocked.py --bundle work/perrec_bundle --features work/features --out results/beatlocked
+    python -I scripts/analyze_cardiac_gating.py --bundle work/bundle --features work/features --out results/cardiac_gating
 """
 from __future__ import annotations
 
@@ -19,8 +18,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import analyze_full as A  # noqa: E402
+from vsnc import plotting as A  # noqa: E402
+from vsnc.vessel_tests import TEST_KEYS, run_tests  # noqa: E402
 from vsnc.beat_phase import deep_velocity, gated_phase  # noqa: E402
 from vsnc.vessel_tests import masks  # noqa: E402
 
@@ -31,7 +30,7 @@ SERIES = A.SERIES
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bundle", required=True); ap.add_argument("--features", required=True)
-    ap.add_argument("--out", default="results/beatlocked"); ap.add_argument("--gap-ms", type=float, default=75.0)
+    ap.add_argument("--out", default="results/cardiac_gating"); ap.add_argument("--gap-ms", type=float, default=75.0)
     a = ap.parse_args()
     B, F, R = Path(a.bundle), Path(a.features), Path(a.out); R.mkdir(parents=True, exist_ok=True)
     cfg = json.loads((F / "acq_config.json").read_text()); fs = cfg["frame_rate_hz"]
@@ -48,8 +47,8 @@ def main():
     for name in ("beat", "ctrl"):
         X = np.load(B / f"beatlocked_{name}.npy")[:, 0]
         ref = np.mean(bm[f"{name}_g1"][keep]); X = X * (np.conj(ref) / abs(ref))
-        comb, T = A.tests(X[keep], M, z_mm, x_mm, 300)
-        _, Rp = A.tests(X[keep & (acq >= 22)], M, z_mm, x_mm, 300)
+        comb, T = run_tests(X[keep], M, z_mm, x_mm, 300)
+        _, Rp = run_tests(X[keep & (acq >= 22)], M, z_mm, x_mm, 300)
         maps[name] = comb; stats[name] = dict(all=T, replication_22_215=Rp,
                                               global_phase_locking=float(abs(np.mean(bm[f"{name}_g1"][keep] / np.abs(bm[f"{name}_g1"][keep])))))
     t = ph["detected"]; rec = np.floor(t / (d.shape[1] / fs + a.gap_ms / 1e3)).astype(int)
@@ -57,7 +56,7 @@ def main():
     summary = dict(gap_ms=a.gap_ms, heart_period_s=ph["T"], bpm=60 / ph["T"], beats_detected=ph["n_detected"],
                    beats_inferred=ph["n_inferred"], ibi_within_median=float(np.median(dI[same & ok])),
                    ibi_across_join_median=float(np.median(dI[~same & ok])), excluded=acq[~keep].tolist(), **stats)
-    (R / "beatlocked_summary.json").write_text(json.dumps(summary, indent=1, default=float))
+    (R / "summary.json").write_text(json.dumps(summary, indent=1, default=float))
 
     bins = np.linspace(0, 1, 41); c = (bins[:-1] + bins[1:]) / 2
     tf = ph["starts"][:, None] + np.arange(d.shape[1])[None] / fs; phc = (tf / 0.6) % 1
@@ -98,15 +97,15 @@ def main():
     labels = ["on vessels", "1–2 mm ring", "above − below"]
     for j, (nm, c_) in enumerate((("beat", SERIES[0]), ("ctrl", SERIES[1]))):
         T2 = stats[nm]["replication_22_215"]["highpass_3mm"]; xs = np.arange(3) + (j - 0.5) * 0.32
-        ax.bar(xs, [T2["observed"][k] for k in A.KEYS], width=0.3, color=c_, label={"beat": "heartbeat", "ctrl": "fake rhythm"}[nm])
-        for xi, k in zip(xs, A.KEYS):
+        ax.bar(xs, [T2["observed"][k] for k in TEST_KEYS], width=0.3, color=c_, label={"beat": "heartbeat", "ctrl": "fake rhythm"}[nm])
+        for xi, k in zip(xs, TEST_KEYS):
             lo, hi = T2["null_2p5_97p5"][k]
             ax.plot([xi, xi], [lo, hi], color=INK, lw=1.5)
     ax.axhline(0, color=MUTED, lw=1); ax.set_xticks(range(3), labels)
     ax.set_ylabel("difference vs. elsewhere (µm)"); ax.legend(frameon=False, fontsize=8)
     ax.grid(axis="y", color=GRID, lw=0.8); ax.set_axisbelow(True)
     A.title(ax, "F · Vessel tests, recordings 22–215")
-    fig.savefig(R / "beatlocked.png", bbox_inches="tight", facecolor="white")
+    fig.savefig(R / "cardiac_gating.png", bbox_inches="tight", facecolor="white")
     print(json.dumps({k: summary[k] for k in ("bpm", "beats_detected", "beats_inferred", "ibi_within_median", "ibi_across_join_median")}))
 
 

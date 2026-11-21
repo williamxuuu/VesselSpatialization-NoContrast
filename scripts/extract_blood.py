@@ -1,16 +1,16 @@
 """Heartbeat-locked blood (bubble) signal per pixel -> arteries vs veins by pulsatility.
 
 For every recording: beamform the slice (one angle at a time, ~1.5 GB peak), split tissue/blood by SVD,
-then lock the per-frame blood signal to the ECG-free heartbeat phase from Plan A (work/beat_phase.npz).
+then lock the per-frame blood signal to the ECG-free cardiac phase (work/beat_phase.npz, from scripts/cardiac_phase.py).
 Only small per-pixel maps are saved (~4 MB per recording), not frames.
 
 Quantities (each saved as mean, 1st and 2nd harmonic for the heartbeat, and the same for the fake 0.6 s rhythm):
-  p24    blood power, SVD tissue cutoff 24 (as before)
+  p24    blood power, SVD tissue cutoff 24
   p48    blood power, stricter cutoff 48 (checks that tissue leakage is not driving the pulsation)
   pfast  blood power restricted to Doppler shifts > 15 Hz (bubbles moving > ~6 mm/s axially; tissue cannot leak here)
   vel    axial blood velocity from lag-1 phase (mm/s; can alias above ~4 cm/s at this frame rate)
 
-    python -I scripts/extract_blood.py configs/full_local.toml --phase work/beat_phase.npz --out work/blood
+    python -I scripts/extract_blood.py configs/default.toml --phase work/beat_phase.npz --out work/blood
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from scipy.ndimage import uniform_filter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from extract_lowmem import _sign_from_angle  # noqa: E402
+from extract_features_lowmem import _sign_from_angle  # noqa: E402
 from vsnc.beamform import SliceBeamformer, make_grid  # noqa: E402
 from vsnc.io import UltratraceSource, load_config, preprocess_angle  # noqa: E402
 

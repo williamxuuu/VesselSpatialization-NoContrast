@@ -29,7 +29,7 @@ def recording_displacement(f: dict, um_per_rad: float, smooth=(5, 5), key: str =
     """(F, Z, X) float32 displacement in um, frame 0 = 0.
 
     Accepts full features (complex lag-1 products, smoothed here) or compact ones
-    (``tis_dphase``: already-smoothed per-frame phase from ``extract_lowmem.py``).
+    (``tis_dphase``: already-smoothed per-frame phase from ``extract_features_lowmem.py``).
     """
     if "tis_dphase" in f:
         dph = f["tis_dphase"].astype(np.float32)

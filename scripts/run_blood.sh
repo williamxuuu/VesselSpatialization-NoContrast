@@ -2,7 +2,7 @@
 # Heartbeat-locked blood (bubble) pulsatility for all 216 recordings -> arteries vs veins.
 #   bash scripts/run_blood.sh            # recordings 0-215
 #   STEP=2 bash scripts/run_blood.sh     # every other recording only (about half the time)
-# Needs work/beat_phase.npz (from the ECG-free heartbeat tracking). Writes ~4 MB per recording to work/blood/.
+# Needs work/beat_phase.npz (from scripts/cardiac_phase.py). Writes ~4 MB per recording to work/blood/.
 # Resumable: finished recordings are skipped, so just rerun after any interruption. Mostly limited by download speed.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -21,7 +21,7 @@ if command -v caffeinate >/dev/null 2>&1; then KEEP_AWAKE="caffeinate -i"; fi   
 todo() { local n=0; for ((a=START; a<STOP; a+=STEP)); do [ -f "$(printf 'work/blood/blood_%03d.npz' "$a")" ] || n=$((n+1)); done; echo $n; }
 for attempt in 1 2 3 4 5 6 7 8 9 10; do
   echo "=== attempt $attempt $(date): $(todo) recordings left ===" | tee -a "$LOG"
-  $KEEP_AWAKE python -I scripts/extract_blood.py configs/full_local.toml --phase work/beat_phase.npz \
+  $KEEP_AWAKE python -I scripts/extract_blood.py configs/default.toml --phase work/beat_phase.npz \
     --out work/blood --start "$START" --stop "$STOP" --step "$STEP" 2>&1 | tee -a "$LOG"
   if [ "$(todo)" -eq 0 ]; then echo "=== all done $(date) ===" | tee -a "$LOG"; exit 0; fi
   echo "some recordings failed; retrying in 60 s" | tee -a "$LOG"; sleep 60

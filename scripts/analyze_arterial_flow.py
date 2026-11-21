@@ -1,7 +1,7 @@
-"""Arteries vs veins from the bubble signal, then the vessel tests again with an arteries-only answer key.
+"""Pulsatile (arterial) flow from the heartbeat-locked bubble signal, and tissue-motion tests against it.
 
 Input: work/blood/blood_###.npz from scripts/extract_blood.py (heartbeat-locked blood power and velocity per pixel),
-plus the Plan A beat-locked tissue motion (work/perrec_bundle).
+plus the heartbeat-locked tissue motion (work/bundle).
 
 1. Pulsatile flow: per pixel, how strongly the axial blood velocity swings with the heartbeat. Significance per pixel
    and per vessel with a Rayleigh test across recordings (a consistent phase across recordings is what a real
@@ -12,7 +12,7 @@ plus the Plan A beat-locked tissue motion (work/perrec_bundle).
 3. Tests against the artery map: (a) does tissue pulse more strongly where blood pulses? (b) the forward model
    (vsnc/forward.py); (c) the motion-only source scan. Each against shifted artery maps.
 
-    python -I scripts/analyze_arteries.py --blood work/blood --bundle work/perrec_bundle --features work/features --out results/arteries
+    python -I scripts/analyze_arterial_flow.py --blood work/blood --bundle work/bundle --features work/features --out results/arterial_flow
 """
 from __future__ import annotations
 
@@ -29,8 +29,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import analyze_full as A  # noqa: E402
+from vsnc import plotting as A  # noqa: E402
+from vsnc.vessel_tests import TEST_KEYS, run_tests  # noqa: E402
 from vsnc import forward as FW  # noqa: E402
 
 INK, MUTED, GRID, SERIES = A.INK, A.MUTED, A.GRID, A.SERIES
@@ -48,7 +48,7 @@ def main():
     ap = argparse.ArgumentParser()
     for k in ("--blood", "--bundle", "--features"):
         ap.add_argument(k, required=True)
-    ap.add_argument("--out", default="results/arteries"); ap.add_argument("--n-null", type=int, default=200)
+    ap.add_argument("--out", default="results/arterial_flow"); ap.add_argument("--n-null", type=int, default=200)
     ap.add_argument("--p-artery", type=float, default=1e-4)
     a = ap.parse_args()
     Bl, B, F, R = Path(a.blood), Path(a.bundle), Path(a.features), Path(a.out); R.mkdir(parents=True, exist_ok=True)
@@ -170,7 +170,7 @@ def main():
                 inv[f"{name}/arteries_from_{tr}/sign{sign:+d}"] = dict(auc=au, shifted_median=float(np.median(na)), p=float((1 + (na >= au).sum()) / (len(na) + 1)))
                 print(f"inverse {name} arteries from {tr} sign {sign:+d}: AUC {au:.2f}, shifted {np.median(na):.2f}, p={inv[f'{name}/arteries_from_{tr}/sign{sign:+d}']['p']:.3f}")
     out["inverse_arteries"] = inv
-    (R / "arteries_summary.json").write_text(json.dumps(out, indent=1, default=float))
+    (R / "summary.json").write_text(json.dumps(out, indent=1, default=float))
 
     # ---- figure
     ext = [x[0], x[-1], z[-1], z[0]]
@@ -218,7 +218,7 @@ def main():
     ax.axhline(0, color=MUTED, lw=0.8); ax.set_xticks(range(3), [r[1] for r in rows]); ax.set_xlim(-0.5, 2.7)
     ax.set_ylabel("held-out R² gain over smooth trend"); ax.grid(axis="y", color=GRID, lw=0.8); ax.set_axisbelow(True)
     A.title(ax, "F · Forward model, arteries as sources\n(dot; bar = shifted maps median–95%)")
-    fig.savefig(R / "arteries.png", bbox_inches="tight", facecolor="white")
+    fig.savefig(R / "arterial_flow.png", bbox_inches="tight", facecolor="white")
 
 
 if __name__ == "__main__":

@@ -68,3 +68,30 @@ def shift_null(mean_map, M, n=300, min_mm=3.0, max_mm=12.0, seed=2):
         ring = np.roll(M["ring"], (iz, ix), (0, 1)) & M["valid"]
         out.append(vessel_stats(mean_map, dict(vessel=ves, ring=ring, rest=M["valid"] & ~outer), dz))
     return out
+
+
+TEST_KEYS = ("vessel_minus_rest", "ring_minus_rest", "dipole_above_minus_below")
+
+
+def run_tests(rels, M, z_mm, x_mm, n_null=300):
+    """Vessel tests (raw and with the broad >3 mm pattern removed) plus repeatability of a stack of maps."""
+    from .per_recording import combine, random_rotation_null
+
+    comb = combine(rels)
+    out = {}
+    for lev, img in (("raw", comb["mean"]), ("highpass_3mm", spatial_highpass(comb["mean"], z_mm, x_mm))):
+        obs = vessel_stats(img, M, M["dz"])
+        nl = shift_null(img, M, n_null)
+        p = {k: float((np.sum([(n[k] >= obs[k]) if obs[k] >= 0 else (n[k] <= obs[k]) for n in nl]) + 1) / (len(nl) + 1))
+             for k in obs}
+        out[lev] = dict(observed=obs, p_one_sided_vs_random_location=p,
+                        null_2p5_97p5={k: [float(np.percentile([n[k] for n in nl], q)) for q in (2.5, 97.5)] for k in obs})
+    v = M["valid"]
+    out["split_half_even_odd_r"] = float(np.corrcoef(rels[0::2].mean(0)[v].real, rels[1::2].mean(0)[v].real)[0, 1])
+    h = len(rels) // 2
+    out["split_half_first_second_r"] = float(np.corrcoef(rels[:h].mean(0)[v].real, rels[h:].mean(0)[v].real)[0, 1])
+    out["median_repeatability_z"] = float(np.median(comb["z"][v]))
+    nz = random_rotation_null(rels, lambda m: float(np.median((np.abs(m) / (np.sqrt(np.mean(np.abs(rels - m) ** 2, 0))
+                                                                                 / np.sqrt(len(rels)) + 1e-12))[v])), 30)
+    out["median_z_rotation_null_95"] = float(np.percentile(nz, 95))
+    return comb, out

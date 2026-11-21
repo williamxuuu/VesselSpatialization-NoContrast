@@ -1,14 +1,16 @@
-"""Full-dataset (216 recordings) per-recording analysis from the staged bundle.
+"""Per-recording heartbeat-rate local-motion maps and vessel tests (all 216 recordings).
 
-Inputs (from scripts/stage_per_recording.py + bundling): meta.npz, rel_fc{f}.npy, grid.npz, acq_config.json.
+Each recording is analysed on its own (no assumptions about the dead time between recordings): local motion relative
+to that recording's own slice-wide pulse, at a heart rate chosen from within-recording fits. Inputs come from
+scripts/build_bundle.py.
 
-    python -I scripts/analyze_full.py --bundle work/perrec_bundle --features work/features --fc 1.10 --out results/full
+    python -I scripts/analyze_motion_maps.py --bundle work/bundle --features work/features --out results/motion_maps
 
-Pre-registered choices (set before looking at full-data maps):
+Choices fixed before looking at the maps:
   * heart rate = peak of the mean within-recording R^2 curve;
-  * exclude recordings whose slice-mean motion RMS exceeds median + 5 MAD;
-  * the three vessel tests and their random-location null are exactly those used for recordings 0-21;
-  * replication = the same tests on recordings 22-215 only (never seen in the 0-21 analysis).
+  * recordings whose slice-mean motion exceeds median + 5 MAD are excluded;
+  * vessel tests use a random-location null (same masks moved across the same map);
+  * replication = the same tests on recordings 22-215, which were not used when the tests were designed.
 """
 from __future__ import annotations
 
@@ -24,39 +26,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from vsnc import per_recording as pr  # noqa: E402
-from vsnc.vessel_tests import masks, shift_null, spatial_highpass, vessel_stats  # noqa: E402
+from vsnc.plotting import GRID, INK, MUTED, SERIES, title  # noqa: E402
+from vsnc.vessel_tests import TEST_KEYS, masks, run_tests, spatial_highpass  # noqa: E402
 
-INK, MUTED, GRID = "#1f1f1e", "#6b6a64", "#e4e3de"
-SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
-plt.rcParams.update({"font.size": 9, "axes.edgecolor": MUTED, "axes.labelcolor": INK, "xtick.color": MUTED,
-                     "ytick.color": MUTED, "axes.spines.top": False, "axes.spines.right": False})
-KEYS = ("vessel_minus_rest", "ring_minus_rest", "dipole_above_minus_below")
-
-
-def title(ax, s):
-    ax.set_title(s, loc="left", color=INK, fontsize=10)
-
-
-def tests(rels, M, z_mm, x_mm, n_null=300):
-    comb = pr.combine(rels)
-    out = {}
-    for lev, img in (("raw", comb["mean"]), ("highpass_3mm", spatial_highpass(comb["mean"], z_mm, x_mm))):
-        obs = vessel_stats(img, M, M["dz"])
-        nl = shift_null(img, M, n_null)
-        p = {k: float((np.sum([(n[k] >= obs[k]) if obs[k] >= 0 else (n[k] <= obs[k]) for n in nl]) + 1) / (len(nl) + 1))
-             for k in obs}
-        out[lev] = dict(observed=obs, p_one_sided_vs_random_location=p,
-                        null_2p5_97p5={k: [float(np.percentile([n[k] for n in nl], q)) for q in (2.5, 97.5)] for k in obs})
-    v = M["valid"]
-    out["split_half_even_odd_r"] = float(np.corrcoef(rels[0::2].mean(0)[v].real, rels[1::2].mean(0)[v].real)[0, 1])
-    h = len(rels) // 2
-    out["split_half_first_second_r"] = float(np.corrcoef(rels[:h].mean(0)[v].real, rels[h:].mean(0)[v].real)[0, 1])
-    out["median_repeatability_z"] = float(np.median(comb["z"][v]))
-    nz = pr.random_rotation_null(rels, lambda m: float(np.median((np.abs(m) / (np.sqrt(np.mean(np.abs(rels - m) ** 2, 0))
-                                                                                 / np.sqrt(len(rels)) + 1e-12))[v])), 30)
-    out["median_z_rotation_null_95"] = float(np.percentile(nz, 95))
-    return comb, out
+KEYS = TEST_KEYS
 
 
 def main():
@@ -64,7 +37,9 @@ def main():
     ap.add_argument("--bundle", required=True)
     ap.add_argument("--features", required=True, help="folder with grid.npz and acq_config.json")
     ap.add_argument("--fc", type=float, default=None)
-    ap.add_argument("--out", default="results/full")
+    ap.add_argument("--out", default="results/motion_maps")
+    ap.add_argument("--sensitivity", default="1.05,1.10,1.15,1.25,1.40",
+                    help="heart rates (Hz) at which to repeat the vessel tests, if their maps are in the bundle")
     a = ap.parse_args()
     B, F, R = Path(a.bundle), Path(a.features), Path(a.out)
     R.mkdir(parents=True, exist_ok=True)
@@ -79,19 +54,19 @@ def main():
     rel = np.load(B / f"rel_fc{fc:.2f}.npy")
     M = masks(m["blood"], z_mm, x_mm)
 
-    comb, all_ = tests(rel[keep], M, z_mm, x_mm)
+    comb, all_ = run_tests(rel[keep], M, z_mm, x_mm)
     early = keep & (acq <= 21)
     late = keep & (acq >= 22)
-    _, rep = tests(rel[late], M, z_mm, x_mm)
-    _, first = tests(rel[early], M, z_mm, x_mm)
+    _, rep = run_tests(rel[late], M, z_mm, x_mm)
+    _, first = run_tests(rel[early], M, z_mm, x_mm)
 
     summary = dict(
         n_recordings=int(len(acq)), excluded_high_motion=acq[~keep].tolist(), n_used=int(keep.sum()),
         heart_rate=dict(fc_from_r2=fc_r2, fc_used=fc, bpm=round(60 * fc, 1)),
         bulk_motion_um=dict(median=float(np.median(bulk)), cutoff=float(np.median(bulk) + 5 * mad)),
         all_used=all_, replication_recordings_22_215=rep, recordings_0_21=first)
-    (R / f"full_fc{fc:.2f}_summary.json").write_text(json.dumps(summary, indent=2))
-    np.savez_compressed(R / f"full_fc{fc:.2f}_maps.npz", mean=comb["mean"], z=comb["z"], blood=m["blood"],
+    (R / "summary.json").write_text(json.dumps(summary, indent=2))
+    np.savez_compressed(R / "maps.npz", mean=comb["mean"], z=comb["z"], blood=m["blood"],
                         bmode=m["bmode"], vessel=M["vessel"], ring=M["ring"], x_mm=x_mm, z_mm=z_mm)
 
     # ---------- figure ----------
@@ -148,8 +123,19 @@ def main():
     ax.set_ylabel("difference vs. elsewhere (µm), broad pattern removed")
     ax.legend(frameon=False, fontsize=8); ax.grid(axis="y", color=GRID, lw=0.8); ax.set_axisbelow(True)
     title(ax, "F · Vessel tests; black = 95% range at random places")
-    fig.savefig(R / f"full_fc{fc:.2f}.png", bbox_inches="tight", facecolor="white")
-    print(json.dumps(summary, indent=1))
+    fig.savefig(R / "motion_maps.png", bbox_inches="tight", facecolor="white")
+    sens = {}
+    for f in [float(v) for v in a.sensitivity.split(",") if v]:
+        path = B / f"rel_fc{f:.2f}.npy"
+        if not path.exists():
+            continue
+        rf = np.load(path)
+        _, ta = run_tests(rf[keep], M, z_mm, x_mm); _, tr = run_tests(rf[late], M, z_mm, x_mm)
+        pick = lambda T: {k: [round(T["highpass_3mm"]["observed"][k], 3),  # noqa: E731
+                              round(T["highpass_3mm"]["p_one_sided_vs_random_location"][k], 3)] for k in KEYS}
+        sens[f"{f:g}"] = {"all": pick(ta), "rep": pick(tr), "z": round(ta["median_repeatability_z"], 1)}
+    (R / "heart_rate_sensitivity.json").write_text(json.dumps(sens, indent=1))
+    print(json.dumps(dict(fc=fc, n_used=int(keep.sum())), indent=1))
 
 
 if __name__ == "__main__":

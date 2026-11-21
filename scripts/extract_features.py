@@ -2,7 +2,7 @@
 
 Resumable: an acquisition whose feature file already exists is skipped.
 
-    python -I scripts/extract.py configs/prelim.toml --start 4 --stop 25
+    python -I scripts/extract_features.py configs/default.toml --start 0 --stop 216
 """
 from __future__ import annotations
 

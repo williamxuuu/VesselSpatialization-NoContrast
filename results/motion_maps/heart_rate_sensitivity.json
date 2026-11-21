@@ -3,29 +3,29 @@
   "all": {
    "vessel_minus_rest": [
     0.009,
-    0.547
+    0.555
    ],
    "ring_minus_rest": [
     0.264,
-    0.015
+    0.013
    ],
    "dipole_above_minus_below": [
     -0.197,
-    0.144
+    0.156
    ]
   },
   "rep": {
    "vessel_minus_rest": [
     -0.006,
-    0.428
+    0.419
    ],
    "ring_minus_rest": [
     0.272,
-    0.015
+    0.013
    ],
    "dipole_above_minus_below": [
     -0.172,
-    0.199
+    0.216
    ]
   },
   "z": 7.4
@@ -34,29 +34,29 @@
   "all": {
    "vessel_minus_rest": [
     0.011,
-    0.542
+    0.551
    ],
    "ring_minus_rest": [
     0.256,
-    0.015
+    0.013
    ],
    "dipole_above_minus_below": [
     -0.19,
-    0.149
+    0.159
    ]
   },
   "rep": {
    "vessel_minus_rest": [
     -0.003,
-    0.438
+    0.425
    ],
    "ring_minus_rest": [
     0.264,
-    0.015
+    0.013
    ],
    "dipole_above_minus_below": [
     -0.166,
-    0.204
+    0.219
    ]
   },
   "z": 7.6
@@ -65,29 +65,29 @@
   "all": {
    "vessel_minus_rest": [
     0.012,
-    0.537
+    0.548
    ],
    "ring_minus_rest": [
     0.248,
-    0.015
+    0.013
    ],
    "dipole_above_minus_below": [
     -0.184,
-    0.149
+    0.159
    ]
   },
   "rep": {
    "vessel_minus_rest": [
     -0.001,
-    0.438
+    0.429
    ],
    "ring_minus_rest": [
     0.255,
-    0.015
+    0.013
    ],
    "dipole_above_minus_below": [
     -0.161,
-    0.204
+    0.219
    ]
   },
   "z": 7.8
@@ -96,29 +96,29 @@
   "all": {
    "vessel_minus_rest": [
     0.014,
-    0.532
+    0.542
    ],
    "ring_minus_rest": [
     0.233,
-    0.015
+    0.013
    ],
    "dipole_above_minus_below": [
     -0.175,
-    0.149
+    0.156
    ]
   },
   "rep": {
    "vessel_minus_rest": [
     0.003,
-    0.562
+    0.571
    ],
    "ring_minus_rest": [
     0.241,
-    0.015
+    0.013
    ],
    "dipole_above_minus_below": [
     -0.153,
-    0.209
+    0.219
    ]
   },
   "z": 8.1
@@ -127,29 +127,29 @@
   "all": {
    "vessel_minus_rest": [
     0.016,
-    0.527
+    0.532
    ],
    "ring_minus_rest": [
     0.21,
-    0.015
+    0.013
    ],
    "dipole_above_minus_below": [
     -0.161,
-    0.144
+    0.153
    ]
   },
   "rep": {
    "vessel_minus_rest": [
     0.005,
-    0.562
+    0.568
    ],
    "ring_minus_rest": [
     0.217,
-    0.015
+    0.013
    ],
    "dipole_above_minus_below": [
     -0.14,
-    0.209
+    0.219
    ]
   },
   "z": 8.3

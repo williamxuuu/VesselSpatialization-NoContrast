@@ -1,4 +1,4 @@
-# All 216 recordings, run on your own machine (CPU only). Paths are relative to the repo root.
+# Default configuration: all 216 recordings, CPU only. Paths are relative to the repository root.
 [data]
 url = "https://pub-9c1be6312b2441eb8732660783d9ee81.r2.dev/sanitized_neutral_ultratrace.h5"
 user_agent = "ultratrace-ulm"
@@ -22,4 +22,4 @@ smooth_px = [5, 5]
 [output]
 features_dir = "work/features"
 cache_dir = "work/cache"
-results_dir = "results/full"
+results_dir = "results"

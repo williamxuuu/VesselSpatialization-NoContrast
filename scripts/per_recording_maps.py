@@ -1,4 +1,4 @@
-"""Reduce each recording's features to small per-recording heartbeat results (resumable, time-boxed).
+"""Reduce each recording's features to small per-recording heartbeat results (resumable).
 
 For every recording it saves ``rec_NNN.npz`` (~2 MB) with
   r2        within-recording R^2 of (trend + fc + 2fc) fits to the slice-mean motion, for each fc in R2_GRID
@@ -8,9 +8,7 @@ For every recording it saves ``rec_NNN.npz`` (~2 MB) with
   bulk_um   RMS of the slice-mean displacement after removing its linear trend (um)
   pd_blood, bmode  for the bubble map
 
-Run repeatedly until it reports nothing left; each call stops after ``--budget`` seconds.
-
-    python -I scripts/stage_per_recording.py --features work/features --out work/perrec --budget 150
+    python -I scripts/per_recording_maps.py --features work/features --out work/perrec
 """
 from __future__ import annotations
 
@@ -33,7 +31,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--features", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--budget", type=float, default=150.0, help="stop starting new recordings after this many seconds")
+    ap.add_argument("--budget", type=float, default=float("inf"), help="optional time limit in seconds")
     ap.add_argument("--smooth", type=int, nargs=2, default=[5, 5])
     ap.add_argument("--shard", type=int, default=0, help="this worker's index (run several in parallel)")
     ap.add_argument("--nshards", type=int, default=1)

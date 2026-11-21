@@ -5,7 +5,7 @@ Saves compact per-recording features (~13 MB) for the per-recording analysis:
   tis_dphase  (F-1, Z, X) float16   smoothed per-frame Kasai phase of the SVD tissue part (radians)
   pd_blood, bmode, svals, smooth_px
 
-    python -I scripts/extract_lowmem.py configs/full_local.toml --start 0 --stop 216
+    python -I scripts/extract_features_lowmem.py configs/default.toml --start 0 --stop 216
 """
 from __future__ import annotations
 

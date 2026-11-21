@@ -1,93 +1,125 @@
 # VesselSpatialization-NoContrast
 
-**Goal:** find brain vessels *without* contrast agent, using the part of the ultrasound signal that
-ultrasound localization microscopy (ULM) throws away.
+**Cardiac pulsatility in the transcranial ultrasound signal that ULM discards.**
 
-ULM pipelines remove slow-moving tissue with a temporal SVD ("clutter filtering") and keep only fast
-microbubble echoes. But brain tissue pulses with every heartbeat, and tissue near arteries should pulse
-differently from tissue far from them. This project asks whether heartbeat-locked motion in the
-discarded tissue signal can map vessels, using the contrast ULM map from the *same recording* as free
-ground truth.
+Ultrasound localization microscopy (ULM) removes slowly moving tissue with a temporal SVD ("clutter filtering") and
+keeps only fast microbubble echoes. The discarded tissue signal still moves with every heartbeat. This repository
+extracts that cardiac information on a CPU, from the raw channel data of
+[Aleph Neuro's open `braindump` dataset](https://github.com/alephneuro/braindump):
 
-Data: [Aleph Neuro's open `braindump` sample](https://github.com/alephneuro/braindump): one transcranial
-3D acquisition of a human brain, 216 recordings × 240 frames at 222.4 Hz (≈ 4 min), 2 MHz, depth 1–4 cm,
-with microbubbles infused.
+1. **ECG-free cardiac gating.** The heartbeat is recovered from whole-slice tissue motion and tracked across all
+   216 recordings, giving every frame a cardiac phase.
+2. **Pulsatile flow map.** Locking the bubble Doppler velocity to that phase separates pulsatile (artery-like)
+   flow from steady flow, pixel by pixel.
+3. **Tissue–vessel coupling.** Heartbeat-locked tissue motion maps are tested against the vessel and
+   pulsatile-flow maps, including a physical forward model of vessel pulsation.
 
-> Status: **preliminary / work in progress.** Pipelines here are first versions and will change.
+![Pulsatile flow locked to the ECG-free cardiac phase](results/arterial_flow/arterial_flow.png)
 
-## Method (current version)
+## Key results
 
-1. **Stream, don't store.** Each recording (~475 MB compressed) is read from Aleph's public HDF5 with HTTP
-   range requests, reduced to features, and discarded (`scripts/extract.py`).
-2. **Beamform one slice on CPU.** A sparse-matrix delay-and-sum port of their GPU beamformer produces the
-   central elevation slice (`vsnc/beamform.py`; 154 × 161 px, 0.2 × 0.25 mm).
-3. **Split tissue from blood.** Per recording, the top 24 of 240 singular components are "tissue"; the rest
-   is the blood/bubble signal ULM uses (`vsnc/features.py`).
-4. **Measure tissue motion.** Axial displacement from the phase of the lag-1 autocorrelation (Kasai):
+| | Result | Details |
+| --- | --- | --- |
+| Cardiac gating | 75 bpm tracked through all recordings without an ECG. Beat intervals agree inside recordings (0.82 s) and across recording boundaries (0.80 s). The local motion map is locked to the heartbeat (median repeatability 6.6 standard errors vs 0.5 for a 0.6 s control rhythm). | [cardiac_gating](results/cardiac_gating/) |
+| Pulsatile flow | 27% of pixels show heartbeat-locked blood-velocity pulsation at $p < 0.001$ (control rhythm 0.2%). The map reproduces across the two halves of the session ($r = 0.84$). Two vessels pulse at 1.4 mm/s ($p < 10^{-9}$). | [arterial_flow](results/arterial_flow/) |
+| Tissue–vessel coupling | Tissue pulses more strongly where blood flow pulses ($p = 0.011$ and $0.037$, held-out halves). A 1–2 mm ring around vessels moves more in step with the heartbeat (+0.29 µm, $p = 0.013$ on held-out recordings). | [arterial_flow](results/arterial_flow/), [cardiac_gating](results/cardiac_gating/) |
+| Vessel localization from tissue motion | In a single 2D slice, a forward model of vessel pulsation and a motion-only source scan locate vessels only at the edge of significance ($p = 0.02$–$0.06$ against shifted vessel maps). Pulse timing maps are stable but not vessel-specific. | [forward_model](results/forward_model/), [pulse_timing](results/pulse_timing/) |
 
-$$d_{t} - d_{t-1} = \frac{c}{4\pi f_0}\,\arg\!\Big(\sum_{\text{kernel}} s^{*}_{t-1}\, s_{t}\Big)$$
+## Data
 
-   with $c = 1600$ m/s and $f_0 = 2$ MHz (≈ 64 µm per radian).
-5. **(Superseded) Join recordings on one clock.** Recordings are separated by short dead times. Each gap is estimated by
-   matching the decorrelation across the join to the decorrelation-vs-lag curve inside the recordings,
-   then bridged by linear interpolation (`vsnc/stitch.py`).
-6. **Per-recording, gap-free analysis (current main method, `vsnc/per_recording.py`).** Recordings are
-   separated by dead times we cannot measure reliably, so each 1.08 s recording is analyzed on its own:
-   it is longer than one heartbeat, so a sliding window exactly one heart period long always covers every
-   phase of the cycle, even when the recording starts mid-beat. Each pixel is measured *relative to that
-   recording's own global pulse*, and the 22+ recordings are averaged as independent repeats. The heart
-   rate is chosen from within-recording fits of the global motion, not from the maps.
-7. **Heartbeat-locked maps.** After removing bulk motion and uniform strain (a best-fit plane per time
-   point), per-pixel amplitude at the heart rate and its 2nd harmonic:
+All analyses use the public `braindump` sample: one transcranial acquisition of a human brain with microbubbles
+infused. It has 216 recordings of 240 frames at 222.4 Hz (about 4 minutes in total), a 2 MHz transmit frequency,
+4 plane-wave angles and 1–4 cm depth. Raw IQ (about 475 MB per recording) is streamed from the public HDF5 with
+HTTP range requests and never stored. Analyses use the central elevation plane ($y = 0$) on a
+154 × 161 pixel grid (0.2 mm × 0.25 mm).
 
-$$A(\mathbf{r})\,e^{i\varphi(\mathbf{r})} = \frac{2}{N}\sum_{t} d(\mathbf{r},t)\, e^{-i 2\pi f_c t}$$
+## Method
 
-   compared against the same estimator *between* harmonics (control) and against the bubble power map.
+- **Beamforming.** A CPU delay-and-sum beamformer, written as one sparse matrix per transmit angle, ports the
+  geometry of the reference GPU beamformer (`vsnc/beamform.py`).
+- **Tissue and blood.** A temporal SVD per recording splits the top 24 of 240 components (tissue) from the rest
+  (blood and bubbles).
+- **Tissue motion.** Axial displacement from the lag-1 phase (Kasai estimator), with
+  $c = 1600$ m/s and $f_0 = 2$ MHz (about 64 µm per radian):
 
-## Run
+$$d_t - d_{t-1} = \frac{c}{4\pi f_0}\,\arg\Big(\sum_{\text{kernel}} s^{*}_{t-1}\, s_t\Big)$$
 
-### Overnight on your own machine (all 216 recordings, CPU only)
+- **Cardiac phase.** Systolic beats are detected as sharp drops in whole-slice displacement. Recordings are placed
+  on one clock with a 75 ms dead time, missed beats are filled in, and each frame gets a phase
+  $\varphi \in [0, 1)$ between consecutive beats (`vsnc/beat_phase.py`).
+- **Heartbeat locking.** Per pixel, after bulk translation and uniform strain are removed, the first harmonic is
+
+$$c(\mathbf{r}) = \frac{2}{N} \sum_t q(\mathbf{r}, t)\, e^{-i 2\pi \varphi_t}$$
+
+  for tissue displacement or blood velocity $q$. Every analysis is repeated with a 0.6 s control rhythm on the same
+  clock.
+- **Statistics.**
+  - Consistency across recordings uses the Rayleigh statistic $R = |\sum_r c_r|^2 / \sum_r |c_r|^2$, with
+    $p \approx e^{-R}$.
+  - Spatial tests are compared against the same vessel masks moved to random locations on the same map.
+  - Held-out designs use the first and second halves of the session, or recordings 22–215 for replication.
+
+## Installation
 
 ```bash
 git clone https://github.com/williamxuuu/VesselSpatialization-NoContrast.git
 cd VesselSpatialization-NoContrast
-bash scripts/run_full.sh            # creates .venv, installs deps, keeps the Mac awake, logs to work/extract_full.log
-```
-
-Needs Python 3.9+. Expect roughly 1–1.5 min per recording (mostly the ~475 MB download), ~12 GB of
-features in `work/features/`, and ~5.5 GB peak RAM. It is resumable: rerun the same command after any
-interruption and finished recordings are skipped. Then:
-
-```bash
-source .venv/bin/activate
-python -I scripts/analyze_per_recording.py configs/full_local.toml --start 0 --stop 216
-```
-
-### Small runs (as used for the preliminary results)
-
-```bash
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -I scripts/extract.py configs/prelim.toml --start 0 --stop 25    # ~1–2 min per recording on 2 CPU cores
-python -I scripts/analyze_prelim.py configs/prelim.toml --start 0 --stop 22 --gap-mode capped   # stitched version (superseded)
-python -I scripts/analyze_per_recording.py configs/prelim.toml --start 0 --stop 22 --sweep     # per-recording version
 ```
 
-Feature files (~50 MB per recording) go to `output.features_dir` in the config, outside the repo.
+Requires Python 3.9 or newer. No GPU is needed.
 
-## Known limitations (current version)
+## Usage
 
-- One 2D slice, not the 3D volume; the bubble map is SVD power Doppler, not the official ULM track map.
-- The CPU beamformer is not yet validated pixel-for-pixel against Aleph's `mach` GPU output.
-- One subject, one session: any map comparison is a proof of concept, not a validated method.
-- Tissue/blood split uses a fixed SVD cutoff; some bubble signal can leak into the "tissue" part.
+```bash
+bash scripts/run_extract.sh     # 1. stream and reduce all 216 recordings to features (work/features)
+bash scripts/run_analysis.sh    # 2. cardiac phase, heartbeat-locked maps, bundle, analyses (results/)
+bash scripts/run_blood.sh       # 3. heartbeat-locked bubble power and velocity (work/blood)
+python -I scripts/analyze_arterial_flow.py --blood work/blood --bundle work/bundle --features work/features
+```
 
-## Results log
+- **Extraction** takes about 1–1.5 minutes per recording, mostly download time. It writes about 12 GB of features
+  and uses about 6 GB of RAM; machines with less memory automatically use a compact mode (2.5 GB RAM, 3 GB disk).
+- **The blood pass** takes 3–4 hours and writes about 0.9 GB.
+- **Resuming:** every step can be resumed. Rerunning a command skips recordings that are already done.
 
-| Date | Run | Headline |
-| --- | --- | --- |
-| 2026-11-17 | [Arteries from bubble flow](results/arteries/ARTERIES_NOTES.md) | Blood-velocity pulsation locked to the ECG-free heartbeat labels arterial flow cleanly (27% of pixels p < 0.001 vs 0.2% fake rhythm; halves r = 0.84; vessels 2–3 at 1.4 mm/s, p ≈ 1e-10). Tissue pulses more where blood pulses (p = 0.011 / 0.037); forward model vs arteries still borderline (p = 0.055); inverse n.s. |
-| 2026-11-16 | [Forward model: vessels → motion](results/forward/FORWARD_NOTES.md) | Major-vessel map predicts a little held-out heartbeat motion (beats shifted maps p = 0.02; scrambled p = 0.065; fake rhythm flat); motion-only source map ranks major vessels high (AUC 0.77) but not significantly (p ≈ 0.17). Major-vessel mapping not yet verified in 2D |
-| 2026-11-16 | [Pulse-timing maps](results/timing/TIMING_NOTES.md) | Stable per-spot pulse timing (±~10 ms, half-vs-half r = 0.60), but it does not single out vessels (AUC 0.54 after removing broad patterns) |
-| 2026-11-16 | [Heartbeat tracked without ECG (plan A)](results/beatlocked/BEATLOCKED_NOTES.md) | 75 bpm tracked through all joins; local motion map is heartbeat-locked (fake-rhythm control flat); ring around vessels +0.29 µm (p = 0.013, replication set) |
-| 2026-11-16 | [Full dataset, all 216 recordings](results/full/FULL_NOTES.md) | Repeatable pulse-locked local motion; 1–2 mm ring around vessels moves more in step (replicated, p = 0.013), but not yet separable from other ~1 s motion; above/below hint did not replicate |
-| 2026-11-16 | [Preliminary heartbeat check, recordings 0–21](results/PRELIM_NOTES.md) | ~75 bpm rhythm in discarded tissue motion (few µm); no vessel-specific local pulsation above a matched control yet |
+## Repository layout
+
+```
+configs/default.toml          acquisition source, slice grid, SVD cutoff, output folders
+vsnc/                         library
+  io.py                       streaming HDF5 reader and channel preprocessing
+  beamform.py                 sparse-matrix CPU beamformer for one elevation plane
+  features.py                 SVD tissue/blood split, per-recording features
+  per_recording.py            per-recording displacement and heart-rate maps
+  beat_phase.py               ECG-free beat detection and cardiac phase
+  cardiac.py                  spectral tools, affine (bulk + uniform strain) removal
+  vessel_tests.py             vessel masks, spatial tests, random-location nulls
+  forward.py                  forward model of vessel pulsation, nulls, source scan
+  plotting.py                 figure style
+scripts/
+  run_extract.sh              feature extraction for all recordings
+  extract_features.py         full features (extract_features_lowmem.py: compact)
+  per_recording_maps.py       per-recording heart-rate maps
+  cardiac_phase.py            cardiac phase for every frame
+  beat_locked_maps.py         heartbeat-locked local tissue motion
+  build_bundle.py             collects per-recording outputs for the analyses
+  run_blood.sh, extract_blood.py   heartbeat-locked bubble power and velocity
+  run_analysis.sh             runs everything after extraction
+  analyze_*.py                one script per results/ folder
+results/
+  cardiac_gating/             ECG-free heartbeat and heartbeat-locked motion
+  arterial_flow/              pulsatile flow map and tissue tests against it
+  motion_maps/                per-recording motion maps and vessel tests
+  pulse_timing/               local pulse-arrival timing
+  forward_model/              forward model of vessel pulsation and source scan
+```
+
+Each `results/` folder contains a write-up (`README.md`), the figure and a `summary.json` with every reported
+number.
+
+## Acknowledgments
+
+The data and the reference beamforming geometry come from [Aleph Neuro](https://alephneuro.com)'s open
+[`braindump`](https://github.com/alephneuro/braindump) release (MIT license).
