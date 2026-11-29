@@ -65,7 +65,7 @@ def main():
     fig = plt.figure(figsize=(14, 8.8), dpi=150); gs = fig.add_gridspec(2, 3, hspace=0.42, wspace=0.42)
     ax = fig.add_subplot(gs[0, 0])
     ax.plot(c, binned(ph["phase"]), color=SERIES[0], lw=2, label="tracked heartbeat")
-    ax.plot(c, binned(phc), color=SERIES[1], lw=2, label="fake 0.6 s rhythm")
+    ax.plot(c, binned(phc), color=SERIES[1], lw=2, label="control rhythm (0.6 s)")
     ax.set_xlabel("phase (0 = sharp systolic drop)"); ax.set_ylabel("whole-slice displacement (µm)")
     ax.grid(color=GRID, lw=0.8); ax.set_axisbelow(True); ax.legend(frameon=False, fontsize=8)
     A.title(ax, f"A · Beat-locked pulse, {ph['n_detected']} beats + {ph['n_inferred']} inferred")
@@ -78,7 +78,7 @@ def main():
     A.title(ax, f"B · Beat intervals ({60 / ph['T']:.0f} bpm), gap {a.gap_ms:.0f} ms")
     ext = [x_mm[0], x_mm[-1], z_mm[-1], z_mm[0]]
     lim = np.percentile(np.abs(maps["beat"]["mean"].real[M["valid"]]), 98)
-    for pos, nm, ttl in (((0, 2), "beat", "C · Local motion locked to heartbeat"), ((1, 0), "ctrl", "D · Same, locked to fake 0.6 s rhythm")):
+    for pos, nm, ttl in (((0, 2), "beat", "C · Local motion locked to heartbeat"), ((1, 0), "ctrl", "D · Same analysis, control rhythm (0.6 s)")):
         ax = fig.add_subplot(gs[pos])
         im = ax.imshow(maps[nm]["mean"].real, cmap="RdBu_r", vmin=-lim, vmax=lim, extent=ext)
         ax.contour(x_mm, z_mm, M["vessel"], levels=[0.5], colors="black", linewidths=0.6)
@@ -89,7 +89,7 @@ def main():
     zb, zc = maps["beat"]["z"][M["valid"]], maps["ctrl"]["z"][M["valid"]]
     zz = np.linspace(0, 15, 61)
     ax.hist(zb, bins=zz, color=SERIES[0], alpha=0.85, label=f"heartbeat (median {np.median(zb):.1f})")
-    ax.hist(zc, bins=zz, color=SERIES[1], alpha=0.85, label=f"fake rhythm (median {np.median(zc):.1f})")
+    ax.hist(zc, bins=zz, color=SERIES[1], alpha=0.85, label=f"control rhythm (median {np.median(zc):.1f})")
     ax.set_xlabel("repeatability across recordings (std. errors)"); ax.set_ylabel("pixels")
     ax.grid(axis="y", color=GRID, lw=0.8); ax.set_axisbelow(True); ax.legend(frameon=False, fontsize=8)
     A.title(ax, "E · Is each pixel's motion locked?")
@@ -97,7 +97,7 @@ def main():
     labels = ["on vessels", "1–2 mm ring", "above − below"]
     for j, (nm, c_) in enumerate((("beat", SERIES[0]), ("ctrl", SERIES[1]))):
         T2 = stats[nm]["replication_22_215"]["highpass_3mm"]; xs = np.arange(3) + (j - 0.5) * 0.32
-        ax.bar(xs, [T2["observed"][k] for k in TEST_KEYS], width=0.3, color=c_, label={"beat": "heartbeat", "ctrl": "fake rhythm"}[nm])
+        ax.bar(xs, [T2["observed"][k] for k in TEST_KEYS], width=0.3, color=c_, label={"beat": "heartbeat", "ctrl": "control rhythm"}[nm])
         for xi, k in zip(xs, TEST_KEYS):
             lo, hi = T2["null_2p5_97p5"][k]
             ax.plot([xi, xi], [lo, hi], color=INK, lw=1.5)

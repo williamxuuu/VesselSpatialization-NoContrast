@@ -5,7 +5,7 @@ plus the heartbeat-locked tissue motion (work/bundle).
 
 1. Pulsatile flow: per pixel, how strongly the axial blood velocity swings with the heartbeat. Significance per pixel
    and per vessel with a Rayleigh test across recordings (a consistent phase across recordings is what a real
-   heartbeat effect produces; random phases are what noise produces). The fake 0.6 s rhythm is the control.
+   heartbeat effect produces; random phases are what noise produces). A 0.6 s control rhythm is run through everything.
 2. Artery map = pixels whose blood velocity pulses significantly (p < 1e-4), weighted by pulsation amplitude.
    It is always built from one half of the recordings and tested against tissue motion from the other half, so the
    two can't share noise.
@@ -68,12 +68,14 @@ def main():
         for k in keys:
             D[k].append(f[k])
     D = {k: np.stack(v) for k, v in D.items()}
-    out = dict(n_recordings=int(keep.sum()), vessels=V["info"])
+    # vessels: consistent flow in both halves of the session, plus bright bubble blobs
+    FV = FW.flow_vessels(D["beat_vel_mean"][H["first"]].mean(0), D["beat_vel_mean"][H["second"]].mean(0), V, z, x)
+    out = dict(n_recordings=int(keep.sum()), vessels=FV["info"])
 
     # ---- 1. per-vessel pulsation
     per = []
-    for vi, c in enumerate(V["comps"]):
-        row = dict(vessel=vi + 1)
+    for vi, c in enumerate(FV["comps"]):
+        row = dict(vessel=vi + 1, **FV["info"][vi])
         for q in ("vel", "pfast", "p48", "p24"):
             for rh in ("beat", "ctrl"):
                 cc = D[f"{rh}_{q}_h1"][kk][:, c].mean(1); mu = D[f"{rh}_{q}_mean"][kk][:, c].mean(1)
@@ -81,6 +83,7 @@ def main():
                 row[f"{q}_{rh}"] = dict(amp=float(amp), p=float(p), mean=float(mu.mean()), phase_deg=float(np.degrees(np.angle(cc.sum()))))
             row[f"{q}_halves_p"] = [float(rayleigh(D[f"beat_{q}_h1"][H[h]][:, c].mean(1))[1]) for h in H]
             row[f"{q}_halves_amp"] = [float(rayleigh(D[f"beat_{q}_h1"][H[h]][:, c].mean(1))[0]) for h in H]
+        row["pulsatile"] = bool(row["vel_beat"]["p"] < 1e-4 and max(row["vel_halves_p"]) < 0.01)
         per.append(row)
     out["per_vessel"] = per
 
@@ -178,28 +181,32 @@ def main():
 
     def panel(pos, img, ttl, cmap, vmin, vmax, unit):
         ax = fig.add_subplot(gs[pos]); im = ax.imshow(np.where(valid, img, np.nan), cmap=cmap, vmin=vmin, vmax=vmax, extent=ext)
-        ax.contour(x, z, V["major"], levels=[0.5], colors="white" if cmap != "RdBu_r" else "black", linewidths=0.8)
-        for k, v in enumerate(V["info"], 1):
-            ax.text(v["x_mm"] + 1.2, v["z_mm"] - 1.2, str(k), color="white" if cmap != "RdBu_r" else INK, fontsize=8, fontweight="bold")
+        col = "white" if cmap != "RdBu_r" else INK
+        for c in FV["comps"]:
+            ax.contour(x, z, c, levels=[0.5], colors=col, linewidths=0.8)
+        for k, v in enumerate(FV["info"], 1):
+            ax.text(v["x_mm"] + (1.0 if v["x_mm"] < 12 else -3.2), v["z_mm"] - 1.0, str(k), color=col, fontsize=8, fontweight="bold")
         cb = fig.colorbar(im, ax=ax, fraction=0.035, pad=0.02); cb.outline.set_visible(False); cb.set_label(unit, color=MUTED, fontsize=8)
         ax.set_xlabel("lateral (mm)"); ax.set_ylabel("depth (mm)"); A.title(ax, ttl); return ax
 
-    panel((0, 0), amp, "A · Blood-velocity pulsation, heartbeat", "magma", 0, 1.5, "mm/s")
-    panel((0, 1), ampc, "B · Same, fake 0.6 s rhythm", "magma", 0, 1.5, "mm/s")
-    panel((0, 2), meanv, "C · Mean axial blood velocity (flow direction)", "RdBu_r", -6, 6, "mm/s")
+    panel((0, 0), amp, "A · Flow pulsation locked to the heartbeat", "magma", 0, 2.5, "mm/s")
+    panel((0, 1), ampc, "B · Same analysis, control rhythm (0.6 s)", "magma", 0, 2.5, "mm/s")
+    panel((0, 2), meanv, "C · Mean blood flow along the beam (direction)", "RdBu_r", -6, 6, "mm/s")
 
     ax = fig.add_subplot(gs[1, 0]); xs = np.arange(1, len(per) + 1)
     ax.bar(xs - 0.2, [r["vel_halves_amp"][0] for r in per], 0.38, color=SERIES[0], label="heartbeat, 1st half")
     ax.bar(xs + 0.2, [r["vel_halves_amp"][1] for r in per], 0.38, color=SERIES[1], label="heartbeat, 2nd half")
-    ax.scatter(xs, [r["vel_ctrl"]["amp"] for r in per], color=INK, s=12, zorder=3, label="fake rhythm (all)")
+    ax.scatter(xs, [r["vel_ctrl"]["amp"] for r in per], color=INK, s=12, zorder=3, label="control rhythm")
+    top = max(max(r["vel_halves_amp"]) for r in per)
     for xi, r in zip(xs, per):
-        ax.text(xi, max(r["vel_halves_amp"]) + 0.05, f"p={r['vel_beat']['p']:.0e}", ha="center", fontsize=6.5, color=INK, rotation=90, va="bottom")
-    ax.set_xticks(xs); ax.set_xlabel("vessel #"); ax.set_ylabel("velocity pulsation (mm/s)"); ax.set_ylim(0, 2.3)
-    ax.legend(frameon=False, fontsize=7, loc="upper left"); ax.grid(axis="y", color=GRID, lw=0.8); ax.set_axisbelow(True)
-    A.title(ax, "D · Per-vessel flow pulsation")
+        ax.text(xi, max(r["vel_halves_amp"]) + 0.04 * top, f"p={r['vel_beat']['p']:.0e}", ha="center", fontsize=6.5,
+                color=INK, rotation=90, va="bottom", fontweight="bold" if r["pulsatile"] else "normal")
+    ax.set_xticks(xs); ax.set_xlabel("vessel # (bold p: pulsatile)"); ax.set_ylabel("flow pulsation (mm/s)"); ax.set_ylim(0, top * 1.6)
+    ax.legend(frameon=False, fontsize=7, loc="upper right"); ax.grid(axis="y", color=GRID, lw=0.8); ax.set_axisbelow(True)
+    A.title(ax, "D · Flow pulsation per vessel")
 
     ax = fig.add_subplot(gs[1, 1]); rows = [("beat/arteries_from_first", "heart\nA"), ("beat/arteries_from_second", "heart\nB"),
-                                           ("ctrl/arteries_from_first", "fake\nA"), ("ctrl/arteries_from_second", "fake\nB")]
+                                           ("ctrl/arteries_from_first", "control\nA"), ("ctrl/arteries_from_second", "control\nB")]
     for i, (k, lab) in enumerate(rows):
         r = power[k]
         ax.bar(i, r["diff_um2"], 0.6, color=SERIES[0] if k.startswith("beat") else MUTED)
@@ -209,7 +216,7 @@ def main():
     ax.set_ylabel("tissue pulse power, arteries − far (µm²)"); ax.grid(axis="y", color=GRID, lw=0.8); ax.set_axisbelow(True)
     A.title(ax, "E · Tissue pulses more where blood pulses\n(A/B: artery map from 1st/2nd half; line = shifted median)")
 
-    ax = fig.add_subplot(gs[1, 2]); rows = [("all_kernels/beat", "heartbeat"), ("near_field_le_2mm/beat", "heartbeat,\nnear field"), ("all_kernels/ctrl", "fake rhythm")]
+    ax = fig.add_subplot(gs[1, 2]); rows = [("all_kernels/beat", "heartbeat"), ("near_field_le_2mm/beat", "heartbeat,\nnear field"), ("all_kernels/ctrl", "control\nrhythm")]
     for i, (k, lab) in enumerate(rows):
         r = fwd[k]
         ax.plot([i, i], [r["shifted_median"], r["shifted_q95"]], color=MUTED, lw=3, solid_capstyle="butt")
@@ -218,6 +225,8 @@ def main():
     ax.axhline(0, color=MUTED, lw=0.8); ax.set_xticks(range(3), [r[1] for r in rows]); ax.set_xlim(-0.5, 2.7)
     ax.set_ylabel("held-out R² gain over smooth trend"); ax.grid(axis="y", color=GRID, lw=0.8); ax.set_axisbelow(True)
     A.title(ax, "F · Forward model, arteries as sources\n(dot; bar = shifted maps median–95%)")
+    fig.text(0.07, 0.005, "Outlines in A–C: vessels detected by consistent blood flow (same direction, \u2265 2 mm/s in both halves of the "
+             "session) or by bubble brightness. 209 recordings; control = identical analysis with a 0.6 s rhythm.", fontsize=8, color=MUTED)
     fig.savefig(R / "arterial_flow.png", bbox_inches="tight", facecolor="white")
 
 

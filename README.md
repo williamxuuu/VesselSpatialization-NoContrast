@@ -21,7 +21,7 @@ extracts that cardiac information on a CPU, from the raw channel data of
 | | Result | Details |
 | --- | --- | --- |
 | Cardiac gating | 75 bpm tracked through all recordings without an ECG. Beat intervals agree inside recordings (0.82 s) and across recording boundaries (0.80 s). The local motion map is locked to the heartbeat (median repeatability 6.6 standard errors vs 0.5 for a 0.6 s control rhythm). | [cardiac_gating](results/cardiac_gating/) |
-| Pulsatile flow | 27% of pixels show heartbeat-locked blood-velocity pulsation at $p < 0.001$ (control rhythm 0.2%). The map reproduces across the two halves of the session ($r = 0.84$). Two vessels pulse at 1.4 mm/s ($p < 10^{-9}$). | [arterial_flow](results/arterial_flow/) |
+| Pulsatile flow | 27% of pixels show heartbeat-locked blood-velocity pulsation at $p < 0.001$ (control rhythm 0.2%). The map reproduces across the two halves of the session ($r = 0.84$). Five of ten vessels pulse strongly, up to 2 mm/s ($p < 10^{-10}$). | [arterial_flow](results/arterial_flow/) |
 | Tissue–vessel coupling | Tissue pulses more strongly where blood flow pulses ($p = 0.011$ and $0.037$, held-out halves). A 1–2 mm ring around vessels moves more in step with the heartbeat (+0.29 µm, $p = 0.013$ on held-out recordings). | [arterial_flow](results/arterial_flow/), [cardiac_gating](results/cardiac_gating/) |
 | Vessel localization from tissue motion | In a single 2D slice, a forward model of vessel pulsation and a motion-only source scan locate vessels only at the edge of significance ($p = 0.02$–$0.06$ against shifted vessel maps). Pulse timing maps are stable but not vessel-specific. | [forward_model](results/forward_model/), [pulse_timing](results/pulse_timing/) |
 

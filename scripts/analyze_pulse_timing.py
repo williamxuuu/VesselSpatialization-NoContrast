@@ -52,7 +52,7 @@ def main():
             ms_per_um = 1e3 / (2 * np.pi * h * f0 * abs(ref))
             if name == "beat":
                 beat_scale[h] = ms_per_um
-            else:                               # the fake rhythm has ~no global pulse: use the heartbeat's scale
+            else:                               # the control rhythm has ~no global pulse: use the heartbeat's scale
                 ms_per_um = beat_scale[h]
             half = len(Q[keep]) // 2
             r_half = float(np.corrcoef(Q[keep][:half].mean(0)[v].real, Q[keep][half:].mean(0)[v].real)[0, 1])
@@ -75,7 +75,7 @@ def main():
     ax.set_xlabel("lateral (mm)"); ax.set_ylabel("depth (mm)"); A.title(ax, "A · Bubble power; vessels")
     for pos, key, ttl in (((0, 1), ("beat", 1), "B · Pulse lead, heartbeat (fundamental)"),
                           ((0, 2), ("beat", 2), "C · Pulse lead, heartbeat (2nd harmonic)"),
-                          ((1, 0), ("ctrl", 1), "D · Same estimator, fake 0.6 s rhythm")):
+                          ((1, 0), ("ctrl", 1), "D · Same estimator, control rhythm (0.6 s)")):
         img = maps[key]; lim = np.percentile(np.abs(maps[("beat", key[1])][v]), 98)
         ax = fig.add_subplot(gs[pos]); im = ax.imshow(img, cmap="PuOr_r", vmin=-lim, vmax=lim, extent=ext)
         ax.contour(x_mm, z_mm, M["vessel"], levels=[0.5], colors="black", linewidths=0.6)

@@ -142,3 +142,27 @@ def auc(score, pos, neg):
 
 def dilate(M, r_mm, dz, dx):
     return binary_dilation(M, np.ones((int(2 * r_mm / dz) + 1, int(2 * r_mm / dx) + 1)))
+
+
+def flow_vessels(mean_v_half1, mean_v_half2, V, z_mm, x_mm, min_speed_mm_s=2.0, min_area_mm2=1.0):
+    """Vessel map from blood flow plus bubble brightness.
+
+    A pixel belongs to a flowing vessel when its mean axial blood velocity is at least ``min_speed_mm_s`` with the same
+    sign in both halves of the session. The result is the union of those flowing vessels and the bright-blob vessels
+    from ``major_vessels`` (which also catches vessels whose flow runs across the beam). Components smaller than
+    ``min_area_mm2`` are dropped; vessels are numbered by depth, then lateral position.
+    """
+    dz, dx, valid = V["dz"], V["dx"], V["valid"]
+    flow = (np.sign(mean_v_half1) == np.sign(mean_v_half2)) & (np.minimum(np.abs(mean_v_half1), np.abs(mean_v_half2)) >= min_speed_mm_s) & valid
+    lab, _ = label(flow | V["major"])
+    areas = np.bincount(lab.ravel()) * dz * dx; areas[0] = 0
+    comps = [lab == i for i in np.nonzero(areas >= min_area_mm2)[0]]
+    cents = [center_of_mass(c) for c in comps]
+    order = sorted(range(len(comps)), key=lambda k: (round(cents[k][0] * dz / 2), cents[k][1]))
+    comps = [comps[k] for k in order]; cents = [cents[k] for k in order]
+    info = []
+    for c, (ci, cj) in zip(comps, cents):
+        by_flow, by_bright = bool((c & flow).any()), bool((c & V["major"]).any())
+        info.append(dict(z_mm=float(np.interp(ci, np.arange(len(z_mm)), z_mm)), x_mm=float(np.interp(cj, np.arange(len(x_mm)), x_mm)), area_mm2=float(c.sum() * dz * dx),
+                         detected_by="flow + brightness" if by_flow and by_bright else ("flow" if by_flow else "brightness")))
+    return dict(comps=comps, info=info, mask=np.any(comps, axis=0) if comps else np.zeros_like(valid), flow_mask=flow)

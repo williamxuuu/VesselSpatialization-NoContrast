@@ -1,8 +1,8 @@
 # Pulsatile flow from the heartbeat-locked bubble signal
 
 Locking the bubble (blood) Doppler velocity to the ECG-free cardiac phase separates pulsatile, artery-like flow from
-steady flow, pixel by pixel. The resulting map is highly significant, reproducible across the session and absent
-under a control rhythm. Heartbeat-locked tissue motion is stronger where blood flow pulses.
+steady flow, pixel by pixel, and identifies five pulsatile vessels. The resulting map is highly significant,
+reproducible across the session and absent under a control rhythm. Heartbeat-locked tissue motion is stronger where blood flow pulses.
 
 ![Pulsatile flow](arterial_flow.png)
 
@@ -40,24 +40,32 @@ Numbers: `summary.json`.
 **Pixel map:**
 - 27% of pixels have $p < 0.001$, against 0.2% under the control rhythm.
 - The two halves of the session agree with $r = 0.84$ (control $r = 0.07$).
-- The strongest pulsatile flow covers a broad region at lateral 8–18 mm and depth 12–35 mm, together with vessels
-  2 and 3.
+- The strongest pulsatile flow lies at lateral 8–18 mm and depth 12–35 mm (vessels 1, 4, 6 and 9), with vessel 5
+  near the centre.
+
+**Vessels.** Vessels are detected two ways and combined: consistent blood flow (same direction and at least
+2 mm/s along the beam in both halves of the session) and bubble brightness (blobs at least 2 dB above the 3 mm local
+background). Flow finds vessels that are not compact bright blobs, including the two most strongly pulsatile
+vessels in the slice (1 and 6); brightness finds vessels whose flow runs across the beam and so shows little axial velocity (7, 10).
 
 **Per vessel**, axial blood-velocity pulsation:
 
-| # | Depth, lateral (mm) | Mean axial flow (mm/s) | Pulsation (mm/s) | $p$ | 1st / 2nd half (mm/s) | Control (mm/s) |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | 20.8, −4.1 | +3.3 | 0.43 | $6\times10^{-3}$ | 0.45 / 0.42 | 0.17 |
-| 2 | 22.6, +17.1 | −5.3 | **1.40** | $3\times10^{-10}$ | 1.38 / 1.41 | 0.15 |
-| 3 | 27.5, +0.9 | +2.9 | **1.42** | $6\times10^{-12}$ | 1.42 / 1.42 | 0.52 |
-| 4 | 29.9, −2.3 | −0.1 | 0.26 | 0.25 | 0.36 / 0.16 | 0.11 |
-| 5 | 30.9, +5.9 | +1.6 | 0.57 | $1\times10^{-3}$ | 0.20 / 0.94 | 0.19 |
-| 6 | 38.0, +8.6 | 0.0 | 0.41 | 0.03 | 0.35 / 0.54 | 0.08 |
+| # | Depth, lateral (mm) | Detected by | Mean axial flow (mm/s) | Pulsation (mm/s) | $p$ | 1st / 2nd half (mm/s) | Control (mm/s) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 17.2, +16.7 | flow | +3.6 | **2.07** | $2\times10^{-32}$ | 1.61 / 2.52 | 0.11 |
+| 2 | 20.5, −4.2 | flow + brightness | +3.2 | 0.40 | $3\times10^{-3}$ | 0.37 / 0.44 | 0.17 |
+| 3 | 22.2, −8.4 | flow | +2.6 | 0.27 | 0.05 | 0.17 / 0.40 | 0.02 |
+| 4 | 22.3, +16.7 | flow + brightness | −4.9 | **1.34** | $4\times10^{-11}$ | 1.34 / 1.38 | 0.12 |
+| 5 | 27.4, +0.9 | flow + brightness | +2.9 | **1.35** | $1\times10^{-11}$ | 1.34 / 1.35 | 0.52 |
+| 6 | 27.8, +14.0 | flow | +2.8 | **1.68** | $1\times10^{-28}$ | 1.42 / 1.95 | 0.08 |
+| 7 | 29.9, −2.3 | brightness | −0.1 | 0.26 | 0.2 | 0.36 / 0.16 | 0.11 |
+| 8 | 30.3, +6.4 | flow + brightness | +2.1 | 0.58 | $1\times10^{-4}$ | 0.29 / 0.87 | 0.08 |
+| 9 | 35.5, +16.4 | flow | +2.3 | **0.88** | $5\times10^{-11}$ | 0.71 / 1.06 | 0.22 |
+| 10 | 38.0, +8.6 | brightness | 0.0 | 0.41 | 0.03 | 0.35 / 0.54 | 0.08 |
 
-- **Opposite flow, same pulse.** Vessels 2 and 3 carry flow in opposite axial directions and both pulse strongly.
-- **Power vs velocity.** Vessel 6 has little axial flow, but its leakage-free power (`pfast`) pulses by 27%
-  ($p = 0.004$).
-- **Velocity is the clearer label.** Power pulsation is weaker overall than velocity pulsation.
+Bold: pulsatile ($p < 10^{-4}$ overall and $p < 0.01$ in each half). Five of ten vessels are pulsatile. Vessels 4 and
+5 carry flow in opposite axial directions and both pulse. Vessel 7 has no net axial flow despite strong bubble
+signal, consistent with flow running across the beam; its pulsation cannot be assessed from axial velocity.
 
 **Tissue motion against the pulsatile-flow map:**
 

@@ -90,7 +90,7 @@ def main():
 
     lim = np.percentile(np.abs(comb["mean"].real[M["valid"]]), 98)
     for pos, img, ttl in (((0, 2), comb["mean"].real, f"C · Local motion at HR, mean of {int(keep.sum())}"),
-                          ((1, 0), spatial_highpass(comb["mean"], z_mm, x_mm).real, "D · Same, broad pattern (>3 mm) removed")):
+                          ((1, 0), spatial_highpass(comb["mean"], z_mm, x_mm).real, "D · Panel C with broad pattern (>3 mm) removed")):
         ax = fig.add_subplot(gs[pos])
         l_ = lim if pos == (0, 2) else np.percentile(np.abs(img[M["valid"]]), 98)
         im = ax.imshow(img, cmap="RdBu_r", vmin=-l_, vmax=l_, extent=ext)

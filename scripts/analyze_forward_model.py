@@ -3,7 +3,7 @@ Then the inverse: from motion alone, does a source scan light up the major vesse
 
 Uses the heartbeat-locked local-motion coefficients. Held-out design: fit on the first half of
 the recordings in time, score on the second half, and vice versa. Every score is compared with the same
-procedure run on vessel maps moved to wrong places, and the whole thing is repeated on the fake 0.6 s rhythm.
+procedure run on vessel maps moved to wrong places, and the whole thing is repeated on a 0.6 s control rhythm.
 
     python -I scripts/analyze_forward_model.py --bundle work/bundle --features work/features --out results/forward_model
 """
@@ -156,7 +156,7 @@ def main():
         ax.set_xlabel("lateral (mm)"); ax.set_ylabel("depth (mm)"); A.title(ax, ttl)
 
     ax = fig.add_subplot(gs[1, 0])
-    rows = [("all_kernels/beat", "heartbeat"), ("near_field_le_2mm/beat", "heartbeat,\nnear-field only"), ("all_kernels/ctrl", "fake rhythm")]
+    rows = [("all_kernels/beat", "heartbeat"), ("near_field_le_2mm/beat", "heartbeat,\nnear-field only"), ("all_kernels/ctrl", "control\nrhythm")]
     for i, (k, lab_) in enumerate(rows):
         r = fwd[k]
         ax.plot([i - 0.12, i - 0.12], [r["shifted"]["median"], r["shifted"]["q95"]], color=MUTED, lw=3, solid_capstyle="butt")
@@ -170,7 +170,7 @@ def main():
     ax = fig.add_subplot(gs[1, 1]); nv = len(V["info"]); xs = np.arange(1, nv + 1)
     ax.bar(xs - 0.2, per["beat"]["first"], 0.38, color=SERIES[0], label="heartbeat, 1st half")
     ax.bar(xs + 0.2, per["beat"]["second"], 0.38, color=SERIES[1], label="heartbeat, 2nd half")
-    ax.scatter(np.r_[xs - 0.2, xs + 0.2], per["ctrl"]["first"] + per["ctrl"]["second"], color=INK, s=10, zorder=3, label="fake rhythm")
+    ax.scatter(np.r_[xs - 0.2, xs + 0.2], per["ctrl"]["first"] + per["ctrl"]["second"], color=INK, s=10, zorder=3, label="control rhythm")
     ax.axhline(0, color=MUTED, lw=0.8); ax.set_xticks(xs); ax.set_xlabel("vessel # (panel A)"); ax.set_ylabel("pulse amplitude (µm at vessel)")
     ax.legend(frameon=False, fontsize=7); ax.grid(axis="y", color=GRID, lw=0.8); ax.set_axisbelow(True)
     A.title(ax, f"E · Per-vessel pulse, halves r={per['beat']['r_first_second']:.2f}")

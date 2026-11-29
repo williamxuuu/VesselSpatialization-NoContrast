@@ -4,7 +4,7 @@ For every recording: beamform the slice (one angle at a time, ~1.5 GB peak), spl
 then lock the per-frame blood signal to the ECG-free cardiac phase (work/beat_phase.npz, from scripts/cardiac_phase.py).
 Only small per-pixel maps are saved (~4 MB per recording), not frames.
 
-Quantities (each saved as mean, 1st and 2nd harmonic for the heartbeat, and the same for the fake 0.6 s rhythm):
+Quantities (each saved as mean, 1st and 2nd harmonic for the heartbeat, and the same for the 0.6 s control rhythm):
   p24    blood power, SVD tissue cutoff 24
   p48    blood power, stricter cutoff 48 (checks that tissue leakage is not driving the pulsation)
   pfast  blood power restricted to Doppler shifts > 15 Hz (bubbles moving > ~6 mm/s axially; tissue cannot leak here)
