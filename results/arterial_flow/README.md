@@ -32,7 +32,8 @@ Numbers: `summary.json`.
 5. **Tissue tests**, each against 3–12 mm shifts of the pulsatile-flow map:
    - **Tissue pulse power.** The heartbeat-locked tissue motion (smooth trend removed), multiplied across the two
      halves, which removes the bias from noise. The pulsatile region is compared with pixels more than 2 mm away.
-   - **The forward model** of [forward_model](../forward_model/), with the pulsatile-flow map as the source.
+   - **The forward model** of [forward_model](../forward_model/), with the pulsatile-flow map (weighted by pulsation)
+     as the source.
    - **The motion-only source scan.**
 
 ## Results (209 recordings)

@@ -1,11 +1,15 @@
-"""Forward-model test: do the major vessels (bubble map) explain the heartbeat tissue-motion map?
-Then the inverse: from motion alone, does a source scan light up the major vessels?
+"""Forward-model test: do the vessels explain the heartbeat tissue-motion map?
+Then the inverse: from motion alone, does a source scan light up the vessels?
 
 Uses the heartbeat-locked local-motion coefficients. Held-out design: fit on the first half of
 the recordings in time, score on the second half, and vice versa. Every score is compared with the same
 procedure run on vessel maps moved to wrong places, and the whole thing is repeated on a 0.6 s control rhythm.
 
-    python -I scripts/analyze_forward_model.py --bundle work/bundle --features work/features --out results/forward_model
+    python -I scripts/analyze_forward_model.py --bundle work/bundle --features work/features --blood work/blood
+
+Vessel map: with --blood, vessels are detected by consistent blood flow or by bubble brightness (vsnc.forward.flow_vessels)
+and every vessel pixel is a source of equal strength. Without --blood (or with --vessels bright), only bright bubble blobs
+are used, weighted by their brightness excess.
 """
 from __future__ import annotations
 
@@ -34,6 +38,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bundle", required=True); ap.add_argument("--features", required=True)
     ap.add_argument("--out", default="results/forward_model"); ap.add_argument("--n-null", type=int, default=200)
+    ap.add_argument("--blood", help="work/blood folder; enables the flow-based vessel map")
+    ap.add_argument("--vessels", choices=["flow", "bright"], default="flow")
     a = ap.parse_args()
     B, F, R = Path(a.bundle), Path(a.features), Path(a.out); R.mkdir(parents=True, exist_ok=True)
     g = np.load(F / "grid.npz"); z, x = g["z_m"] * 1e3, g["x_m"] * 1e3
@@ -43,6 +49,12 @@ def main():
     idx = np.nonzero(keep)[0]; halves = {"first": idx[acq[idx] < 108], "second": idx[acq[idx] >= 108]}
 
     V = FW.major_vessels(m["blood"], z, x); valid = V["valid"]
+    vessel_map = "brightness"
+    if a.blood and a.vessels == "flow":
+        vm = np.stack([np.load(Path(a.blood) / f"blood_{int(i):03d}.npz")["beat_vel_mean"] for i in acq])
+        FV = FW.flow_vessels(vm[halves["first"]].mean(0), vm[halves["second"]].mean(0), V, z, x)
+        V = dict(V, comps=FV["comps"], major=FV["mask"], info=FV["info"], S=FV["mask"].astype(float))
+        vessel_map = "flow + brightness"
     K = FW.kernels(V["dz"], V["dx"]); Pfull = FW.poly_basis(z, x); P = Pfull[valid]
     nulls = FW.Nulls(V, z, x)
     maps = {}
@@ -51,7 +63,7 @@ def main():
         ref = np.mean(bm[f"{name}_g1"][keep])
         Xr = np.asarray(X) * (np.conj(ref) / abs(ref))
         maps[name] = {h: Xr[ii].mean(0).real for h, ii in halves.items()} | {"all": Xr[keep].mean(0).real}
-    out = dict(n_recordings=int(keep.sum()), vessels=V["info"])
+    out = dict(n_recordings=int(keep.sum()), vessel_map=vessel_map, vessels=V["info"])
 
     # ---- forward test
     fwd = {}
@@ -91,6 +103,34 @@ def main():
         per[name]["r_first_second"] = float(np.corrcoef(per[name]["first"], per[name]["second"])[0, 1])
     out["per_vessel_um"] = per | {"L_drag_mm": Lm}
     print("per-vessel first/second r: beat %.2f ctrl %.2f" % (per["beat"]["r_first_second"], per["ctrl"]["r_first_second"]))
+
+    # held-out test of the per-vessel model (one free amplitude per vessel) against shifted vessel sets
+    def r2(Am, y, c):
+        res = y - Am @ c; d = y - y.mean(); return 1 - res @ res / (d @ d)
+
+    def pv_gain(comps, name):
+        Am = np.column_stack([P] + [fftconvolve(c.astype(float), K[("mono", Lm)], mode="same")[valid] for c in comps]); g = []
+        for tr, te in (("first", "second"), ("second", "first")):
+            c = np.linalg.lstsq(Am, maps[name][tr][valid], rcond=None)[0]; c0 = np.linalg.lstsq(P, maps[name][tr][valid], rcond=None)[0]
+            g.append(r2(Am, maps[name][te][valid], c) - r2(P, maps[name][te][valid], c0))
+        return float(np.mean(g))
+
+    rng_pv = np.random.default_rng(21); pv = {}
+    for name in ("beat", "ctrl"):
+        obs = pv_gain(V["comps"], name); ns = []
+        while len(ns) < 300:
+            sz, sx = rng_pv.uniform(-12, 12, 2)
+            if np.hypot(sz, sx) < 3:
+                continue
+            sh = (int(round(sz / V["dz"])), int(round(sx / V["dx"])))
+            cs = [np.roll(c, sh, (0, 1)) & valid for c in V["comps"]]
+            if sum(c.sum() for c in cs) >= 0.8 * sum(c.sum() for c in V["comps"]):
+                ns.append(pv_gain(cs, name))
+        ns = np.array(ns)
+        pv[name] = dict(heldout_r2_gain=obs, shifted_median=float(np.median(ns)), shifted_q95=float(np.percentile(ns, 95)),
+                        p=float((1 + (ns >= obs).sum()) / (len(ns) + 1)))
+        print(f"per-vessel model {name}: gain {obs:+.4f}, shifted {np.median(ns):+.4f}, p={pv[name]['p']:.3f}")
+    out["per_vessel_model_heldout"] = pv
 
     # ---- inverse: motion-only source scan
     sub = np.zeros_like(valid); sub[::2, ::2] = True; vs = valid & sub
@@ -139,8 +179,9 @@ def main():
     bdb = 10 * np.log10(np.maximum(m["blood"], 1e-30) / m["blood"].max())
     ax = fig.add_subplot(gs[0, 0]); ax.imshow(bdb, cmap="magma", vmin=-25, vmax=0, extent=ext); outline(ax, "white")
     for k, v in enumerate(V["info"], 1):
-        ax.text(v["x_mm"] + 1.2, v["z_mm"] - 1.2, str(k), color="white", fontsize=9, fontweight="bold")
-    ax.set_xlabel("lateral (mm)"); ax.set_ylabel("depth (mm)"); A.title(ax, "A · Bubble power; 6 major vessels")
+        ax.text(v["x_mm"] + (1.0 if v["x_mm"] < 12 else -3.2), v["z_mm"] - 1.0, str(k), color="white", fontsize=9, fontweight="bold")
+    ax.set_xlabel("lateral (mm)"); ax.set_ylabel("depth (mm)")
+    A.title(ax, f"A · Bubble power; {len(V['info'])} vessels\n(outlines: {vessel_map})")
 
     Qf, _ = np.linalg.qr(P)
     meas = np.full(valid.shape, np.nan); yv = maps["beat"]["all"][valid]; meas[valid] = yv - Qf @ (Qf.T @ yv)
@@ -173,7 +214,8 @@ def main():
     ax.scatter(np.r_[xs - 0.2, xs + 0.2], per["ctrl"]["first"] + per["ctrl"]["second"], color=INK, s=10, zorder=3, label="control rhythm")
     ax.axhline(0, color=MUTED, lw=0.8); ax.set_xticks(xs); ax.set_xlabel("vessel # (panel A)"); ax.set_ylabel("pulse amplitude (µm at vessel)")
     ax.legend(frameon=False, fontsize=7); ax.grid(axis="y", color=GRID, lw=0.8); ax.set_axisbelow(True)
-    A.title(ax, f"E · Per-vessel pulse, halves r={per['beat']['r_first_second']:.2f}")
+    A.title(ax, f"E · Per-vessel pulse (halves r={per['beat']['r_first_second']:.2f};\n"
+                f"held-out vs shifted vessel sets p={pv['beat']['p']:.2f})")
 
     ax = fig.add_subplot(gs[1, 2]); cand, sc = show
     smap = np.full(valid.shape, np.nan); smap[cand[:, 0], cand[:, 1]] = sc
