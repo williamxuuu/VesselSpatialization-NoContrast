@@ -47,6 +47,23 @@ The tissue pulse map (panel I) is made of large, smooth blobs. Shifted vessel ma
 as the real map does, so the AUC null distribution is wide. The weak average excess near pulsing blood does not give a
 voxel-level map.
 
+## Is the stronger-filter signal bubble residue?
+
+`scripts/check_bubble_residue.py` compares, across the 209 recordings, the mean stronger-filter power (SVD 96–180)
+inside vessels with the bubble-dominated blood power, adjusting for each recording's tissue energy (SVD 1–24). A slope
+of 1 means the band rises and falls with the bubbles; a slope of 0 means it is independent of them. Bubble power varied
+by 3.7 dB across recordings (5th–95th percentile), enough to decide.
+
+- **Vessels:** slope 0.41 ± 0.03 (0.43 unadjusted); per vessel 0.21–0.75, median 0.47 (17 vessels).
+- **Far from vessels:** slope 0.11 ± 0.01.
+- **Reading:** the stronger-filter signal partly follows bubble concentration. Inside vessels it is partly bubble
+  residue, so its heartbeat pulsation cannot be attributed to red blood cells.
+- **Noise-floor adjustment is invalid.** Adjusting also for the highest SVD components (181–240) gives a slope of
+  0.04. Those components track bubble power across recordings ($r = 0.69$), so adjusting for them removes the effect
+  being tested. That value is kept in `bubble_residue.json` only as a labelled, biased sensitivity check.
+
+![Bubble residue](bubble_residue.png)
+
 ## Notes
 
 - **Float16 overflow.** The first run stored the heartbeat-locked band power (`band_*_h1`) as float16. Thirty-seven

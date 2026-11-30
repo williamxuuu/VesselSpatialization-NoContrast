@@ -1,0 +1,216 @@
+{
+ "n_recordings": 209,
+ "n_vessels": 17,
+ "regions": {
+  "vessels (all)": {
+   "voxels": 34188,
+   "bubble_power_range_db": 3.7388978004455566,
+   "slope_band_on_bubble": 0.4129281847920099,
+   "slope_se": 0.03321634110693847,
+   "partial_r": 0.6547040345465768,
+   "slope_no_covariates": 0.4278497782914374,
+   "slope_no_covariates_se": 0.03172329838113209,
+   "sensitivity_with_svd181_240_covariate_biased": 0.04182260513868796,
+   "r_bubble_vs_svd181_240": 0.6910112058447436
+  },
+  "far from vessels": {
+   "voxels": 278289,
+   "bubble_power_range_db": 4.92635440826416,
+   "slope_band_on_bubble": 0.1096851369448204,
+   "slope_se": 0.009817339603542467,
+   "partial_r": 0.6142619415874815,
+   "slope_no_covariates": 0.11542712078831129,
+   "slope_no_covariates_se": 0.009726745469448314,
+   "sensitivity_with_svd181_240_covariate_biased": 0.05475538036484062,
+   "r_bubble_vs_svd181_240": 0.42194522620638664
+  },
+  "vessel 1": {
+   "voxels": 6769,
+   "bubble_power_range_db": 3.597830295562744,
+   "slope_band_on_bubble": 0.2566385493259663,
+   "slope_se": 0.03872737460059732,
+   "partial_r": 0.4191873116292907,
+   "slope_no_covariates": 0.25321019482724233,
+   "slope_no_covariates_se": 0.03806610684805282,
+   "sensitivity_with_svd181_240_covariate_biased": 0.08854907505941689,
+   "r_bubble_vs_svd181_240": 0.515636691825404
+  },
+  "vessel 2": {
+   "voxels": 245,
+   "bubble_power_range_db": 3.793177604675293,
+   "slope_band_on_bubble": 0.21379757930492005,
+   "slope_se": 0.026348331675294104,
+   "partial_r": 0.492143584923661,
+   "slope_no_covariates": 0.22271128297749587,
+   "slope_no_covariates_se": 0.025722135139070325,
+   "sensitivity_with_svd181_240_covariate_biased": 0.021069449156503772,
+   "r_bubble_vs_svd181_240": 0.5460644458617062
+  },
+  "vessel 3": {
+   "voxels": 182,
+   "bubble_power_range_db": 7.869052886962891,
+   "slope_band_on_bubble": 0.6308179022806151,
+   "slope_se": 0.03519281851596151,
+   "partial_r": 0.7805924657159885,
+   "slope_no_covariates": 0.6497785610605176,
+   "slope_no_covariates_se": 0.034591399882995484,
+   "sensitivity_with_svd181_240_covariate_biased": 0.5229605221396569,
+   "r_bubble_vs_svd181_240": 0.5223754070241741
+  },
+  "vessel 4": {
+   "voxels": 17673,
+   "bubble_power_range_db": 3.6562752723693848,
+   "slope_band_on_bubble": 0.4525178188478871,
+   "slope_se": 0.03323969527306221,
+   "partial_r": 0.6881836359344776,
+   "slope_no_covariates": 0.4613867705798039,
+   "slope_no_covariates_se": 0.031725727550200436,
+   "sensitivity_with_svd181_240_covariate_biased": 0.09061371685177089,
+   "r_bubble_vs_svd181_240": 0.689350674482043
+  },
+  "vessel 5": {
+   "voxels": 213,
+   "bubble_power_range_db": 5.649885654449463,
+   "slope_band_on_bubble": 0.7498926108294452,
+   "slope_se": 0.038902190990564064,
+   "partial_r": 0.8020836798339799,
+   "slope_no_covariates": 0.75600164009671,
+   "slope_no_covariates_se": 0.03854195032943638,
+   "sensitivity_with_svd181_240_covariate_biased": 0.6811615814938631,
+   "r_bubble_vs_svd181_240": 0.4845011495001131
+  },
+  "vessel 6": {
+   "voxels": 1910,
+   "bubble_power_range_db": 4.169795989990234,
+   "slope_band_on_bubble": 0.6490867916173877,
+   "slope_se": 0.037674793850845746,
+   "partial_r": 0.7683205932927124,
+   "slope_no_covariates": 0.6656047928832022,
+   "slope_no_covariates_se": 0.03646549225897961,
+   "sensitivity_with_svd181_240_covariate_biased": 0.2929563160105324,
+   "r_bubble_vs_svd181_240": 0.6777980495041851
+  },
+  "vessel 7": {
+   "voxels": 427,
+   "bubble_power_range_db": 7.308548450469971,
+   "slope_band_on_bubble": 0.5203785608910501,
+   "slope_se": 0.03005374127459218,
+   "partial_r": 0.7698896013921153,
+   "slope_no_covariates": 0.5480386797864293,
+   "slope_no_covariates_se": 0.03039084550475621,
+   "sensitivity_with_svd181_240_covariate_biased": 0.3877600603567415,
+   "r_bubble_vs_svd181_240": 0.557954803016799
+  },
+  "vessel 8": {
+   "voxels": 1831,
+   "bubble_power_range_db": 5.178301811218262,
+   "slope_band_on_bubble": 0.4783915187692851,
+   "slope_se": 0.030546492416166655,
+   "partial_r": 0.7372315773910898,
+   "slope_no_covariates": 0.49858194700460867,
+   "slope_no_covariates_se": 0.0289937433701233,
+   "sensitivity_with_svd181_240_covariate_biased": 0.3143983570583003,
+   "r_bubble_vs_svd181_240": 0.5999834702278448
+  },
+  "vessel 9": {
+   "voxels": 1282,
+   "bubble_power_range_db": 9.241206645965576,
+   "slope_band_on_bubble": 0.3977463421167924,
+   "slope_se": 0.027162935969127097,
+   "partial_r": 0.7141499833888029,
+   "slope_no_covariates": 0.4277707380698772,
+   "slope_no_covariates_se": 0.026488795750766066,
+   "sensitivity_with_svd181_240_covariate_biased": 0.2716001300641202,
+   "r_bubble_vs_svd181_240": 0.496880653215277
+  },
+  "vessel 10": {
+   "voxels": 464,
+   "bubble_power_range_db": 5.024633407592773,
+   "slope_band_on_bubble": 0.49805365091939846,
+   "slope_se": 0.033971088752290046,
+   "partial_r": 0.7145825841810365,
+   "slope_no_covariates": 0.5331360450861898,
+   "slope_no_covariates_se": 0.0324340151415943,
+   "sensitivity_with_svd181_240_covariate_biased": 0.33642750841803526,
+   "r_bubble_vs_svd181_240": 0.6094995727680247
+  },
+  "vessel 11": {
+   "voxels": 539,
+   "bubble_power_range_db": 5.16896915435791,
+   "slope_band_on_bubble": 0.4555821193701748,
+   "slope_se": 0.030839463006306102,
+   "partial_r": 0.7172289581792306,
+   "slope_no_covariates": 0.5011624127466235,
+   "slope_no_covariates_se": 0.029111366872237886,
+   "sensitivity_with_svd181_240_covariate_biased": 0.29690641217206926,
+   "r_bubble_vs_svd181_240": 0.624295045781949
+  },
+  "vessel 12": {
+   "voxels": 408,
+   "bubble_power_range_db": 6.10276985168457,
+   "slope_band_on_bubble": 0.4733707068958889,
+   "slope_se": 0.02246168262490744,
+   "partial_r": 0.8265254568824312,
+   "slope_no_covariates": 0.47747607768786393,
+   "slope_no_covariates_se": 0.02221288058129898,
+   "sensitivity_with_svd181_240_covariate_biased": 0.3015450050673132,
+   "r_bubble_vs_svd181_240": 0.6149994195642765
+  },
+  "vessel 13": {
+   "voxels": 453,
+   "bubble_power_range_db": 3.781275749206543,
+   "slope_band_on_bubble": 0.20945595145463747,
+   "slope_se": 0.028056655248571868,
+   "partial_r": 0.46145297301958205,
+   "slope_no_covariates": 0.22795525501274216,
+   "slope_no_covariates_se": 0.02713783249470141,
+   "sensitivity_with_svd181_240_covariate_biased": -0.004757794915046187,
+   "r_bubble_vs_svd181_240": 0.5601349051338046
+  },
+  "vessel 14": {
+   "voxels": 243,
+   "bubble_power_range_db": 5.619902610778809,
+   "slope_band_on_bubble": 0.5267244991335449,
+   "slope_se": 0.03231422530652401,
+   "partial_r": 0.7505164348885462,
+   "slope_no_covariates": 0.525713172295602,
+   "slope_no_covariates_se": 0.03142931730996907,
+   "sensitivity_with_svd181_240_covariate_biased": 0.382092900077625,
+   "r_bubble_vs_svd181_240": 0.545177799399834
+  },
+  "vessel 15": {
+   "voxels": 1000,
+   "bubble_power_range_db": 5.103703498840332,
+   "slope_band_on_bubble": 0.6347240041429585,
+   "slope_se": 0.0287429061785063,
+   "partial_r": 0.8384631081973059,
+   "slope_no_covariates": 0.6478561243236675,
+   "slope_no_covariates_se": 0.02775896297345024,
+   "sensitivity_with_svd181_240_covariate_biased": 0.5761381998698909,
+   "r_bubble_vs_svd181_240": 0.5240972167816377
+  },
+  "vessel 16": {
+   "voxels": 432,
+   "bubble_power_range_db": 4.781449794769287,
+   "slope_band_on_bubble": 0.24217113024953418,
+   "slope_se": 0.024117907998215678,
+   "partial_r": 0.5732417439745181,
+   "slope_no_covariates": 0.26443608471733043,
+   "slope_no_covariates_se": 0.023521844561643496,
+   "sensitivity_with_svd181_240_covariate_biased": 0.1388544263380087,
+   "r_bubble_vs_svd181_240": 0.4877599091955481
+  },
+  "vessel 17": {
+   "voxels": 117,
+   "bubble_power_range_db": 4.71016788482666,
+   "slope_band_on_bubble": 0.2715939187537679,
+   "slope_se": 0.029389033946588643,
+   "partial_r": 0.5413626250019123,
+   "slope_no_covariates": 0.2980818836952163,
+   "slope_no_covariates_se": 0.02888804652871651,
+   "sensitivity_with_svd181_240_covariate_biased": 0.1055409826483753,
+   "r_bubble_vs_svd181_240": 0.562786428005865
+  }
+ },
+ "reading": "band partly follows bubble concentration (partly bubble residue)"
+}
