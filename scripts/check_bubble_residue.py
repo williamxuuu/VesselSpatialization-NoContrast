@@ -6,9 +6,11 @@ vessel, compare the band power with the bubble-dominated blood power (SVD 25-240
   * slope of log band power on log bubble power ~ 1  -> the band rises and falls with the bubbles (bubble residue)
   * slope ~ 0 while bubble power varies               -> the band does not follow the bubbles (red cells, noise or tissue)
 
-Recording-wide changes (coupling, gain, noise) move every band together, so each regression also includes the
-recording's noise-floor energy (SVD 181-240) and tissue energy (SVD 1-24), and the same test is run on tissue far from
-vessels as a reference. Writes results/3d/bubble_residue.json and results/3d/bubble_residue.png.
+Recording-wide changes (coupling, gain) move every band together, so the main regression includes the recording's
+tissue energy (SVD 1-24), which carries essentially no bubble echo. The highest SVD components (181-240) are NOT used as
+a noise covariate in the main result: they also contain bubble echo (they track bubble power), so adjusting for them
+removes the effect being tested. That version is reported only as a labelled sensitivity check. The same test is run
+on tissue far from vessels as a reference. Writes results/3d/bubble_residue.json and results/3d/bubble_residue.png.
 
     python -I scripts/check_bubble_residue.py --vols work/3d --out results/3d
 """
@@ -78,14 +80,18 @@ def main():
     out = dict(n_recordings=len(files), n_vessels=len(ids), regions={})
     for r in regions:
         b, s = 10 * np.array(ser[r]["bubble"]), 10 * np.array(ser[r]["band"])       # dB
-        slope, se, pr = regress(s, b, [10 * noise, 10 * tissue])
+        slope, se, pr = regress(s, b, [10 * tissue])
         slope0, se0, _ = regress(s, b, [])
+        slope_n, se_n, _ = regress(s, b, [10 * noise, 10 * tissue])        # biased: SVD 181-240 contains bubble echo
         out["regions"][r] = dict(voxels=int(regions[r].sum()), bubble_power_range_db=float(np.percentile(b, 95) - np.percentile(b, 5)),
-                                 slope_band_on_bubble=slope, slope_se=se, partial_r=pr, slope_no_covariates=slope0, slope_no_covariates_se=se0)
+                                 slope_band_on_bubble=slope, slope_se=se, partial_r=pr, slope_no_covariates=slope0, slope_no_covariates_se=se0,
+                                 sensitivity_with_svd181_240_covariate_biased=slope_n,
+                                 r_bubble_vs_svd181_240=float(np.corrcoef(b, 10 * noise)[0, 1]))
     v, fr = out["regions"]["vessels (all)"], out["regions"]["far from vessels"]
-    out["reading"] = ("band follows bubble concentration (bubble residue)" if v["slope_band_on_bubble"] - 2 * v["slope_se"] > 0.5
-                      else "band does not follow bubble concentration" if v["slope_band_on_bubble"] + 2 * v["slope_se"] < 0.5
-                      else "inconclusive")
+    sl, se_ = v["slope_band_on_bubble"], v["slope_se"]
+    out["reading"] = ("band follows bubble concentration (mostly bubble residue)" if sl - 2 * se_ > 0.7
+                      else "band partly follows bubble concentration (partly bubble residue)" if sl - 2 * se_ > 0.1
+                      else "band does not follow bubble concentration" if sl + 2 * se_ < 0.3 else "inconclusive")
     (R / "bubble_residue.json").write_text(json.dumps(out, indent=1))
     print(json.dumps({k: out["regions"][k] for k in ("vessels (all)", "far from vessels")}, indent=1)); print("reading:", out["reading"])
 
@@ -96,7 +102,7 @@ def main():
         lim = np.array([b.min() - b.mean(), b.max() - b.mean()]); ax.plot(lim, lim, color=INK, lw=0.8, ls="--", label="slope 1 (pure bubble residue)")
         o = out["regions"][r]; ax.set_xlabel("bubble power, relative (dB)"); ax.set_ylabel("stronger-filter power, relative (dB)")
         ax.legend(frameon=False, fontsize=7); ax.grid(color=GRID, lw=0.8); ax.set_axisbelow(True)
-        title(ax, f"{'A' if r.startswith('vessels') else 'B'} · {r}: slope {o['slope_band_on_bubble']:.2f} ± {o['slope_se']:.2f}\n(one dot per recording; noise and tissue level regressed out)")
+        title(ax, f"{'A' if r.startswith('vessels') else 'B'} · {r}: slope {o['slope_band_on_bubble']:.2f} ± {o['slope_se']:.2f}\n(one dot per recording; tissue level regressed out)")
     ax = axs[2]; keys = [k for k in out["regions"] if k.startswith("vessel ")]
     sl = [out["regions"][k]["slope_band_on_bubble"] for k in keys]; se = [out["regions"][k]["slope_se"] for k in keys]
     ax.errorbar(range(1, len(keys) + 1), sl, yerr=np.array(se) * 2, fmt="o", color=SERIES[0], ms=4, lw=1)
