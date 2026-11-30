@@ -1,0 +1,23 @@
+# 3D (GPU) configuration: the full volume under the probe's 8 element rows, all 216 recordings.
+[data]
+url = "https://pub-9c1be6312b2441eb8732660783d9ee81.r2.dev/sanitized_neutral_ultratrace.h5"
+user_agent = "ultratrace-ulm"
+local_cache = ""            # optional folder of pre-downloaded acquisitions (see vsnc/io.py)
+
+[volume]
+x_min_mm = -20.0
+x_max_mm = 20.0
+dx_mm = 0.25
+dz_mm = 0.20
+y_min_mm = -6.0             # elevation: 25 planes, as in the acquisition config (num_elev_planes)
+y_max_mm = 6.0
+n_y = 25
+sign = 1                    # baseband rotation sign, as selected for the 2D pipeline
+chunk_gb = 2.0              # GPU memory per beamforming chunk; lower on smaller GPUs
+
+[clutter]
+svd_tissue_components = 24
+strong_band = [96, 180]     # SVD components kept by the stronger clutter filter
+
+[motion]
+smooth_vox = [1, 5, 5]      # (y, z, x) box for lag-1 products, matches the 2D pipeline in-plane

@@ -85,13 +85,39 @@ python -I scripts/analyze_arterial_flow.py --blood work/blood --bundle work/bund
 - **The blood pass** takes 3–4 hours and writes about 0.9 GB.
 - **Resuming:** every step can be resumed. Rerunning a command skips recordings that are already done.
 
+## 3D on a GPU
+
+`scripts/process_3d.py` processes the full volume under the probe's 8 element rows: 25 elevation planes × 154 depths ×
+161 lateral positions, about 620,000 voxels per frame. For each recording it beamforms the volume on the GPU, splits
+tissue and blood by SVD, and saves heartbeat-locked maps of tissue motion, blood velocity and blood power. It also saves
+blood power after a stronger clutter filter (SVD components 96–180) together with its heartbeat locking.
+`vsnc/beamform3d.py` reproduces the plane beamformer exactly at $y = 0$, and the 3D processing reproduces the 2D
+tissue-motion and flow-pulsation maps.
+
+```bash
+pip install -r requirements-gpu.txt                                      # PyTorch with CUDA
+python -I scripts/check_beamform3d.py configs/3d.toml --device cuda      # 3D vs plane beamformer at y = 0
+python -I scripts/process_3d.py configs/3d.toml --start 0 --stop 1       # time one recording
+sbatch scripts/slurm_3d.sbatch                                           # all 216 recordings as a SLURM array job
+```
+
+- **Inputs.** The cardiac phase for every frame (`assets/beat_phase.npz`, from `scripts/cardiac_phase.py`) is
+  included in the repository.
+- **Outputs.** `work/3d/vol_NNN.npz` (float16, about 21 MB per recording, about 4.6 GB in total) plus `grid.npz` and
+  `acq_config.json`.
+- **Memory.** Peak GPU memory is about 10 GB; lower `chunk_gb` in `configs/3d.toml` for smaller cards.
+- **Resuming.** Recordings that are already done are skipped.
+
 ## Repository layout
 
 ```
 configs/default.toml          acquisition source, slice grid, SVD cutoff, output folders
+configs/3d.toml               volume grid and settings for the 3D pipeline
+assets/beat_phase.npz         ECG-free cardiac phase for every frame (input to the 3D pipeline)
 vsnc/                         library
   io.py                       streaming HDF5 reader and channel preprocessing
   beamform.py                 sparse-matrix CPU beamformer for one elevation plane
+  beamform3d.py               PyTorch (GPU) beamformer for the full 3D volume
   features.py                 SVD tissue/blood split, per-recording features
   per_recording.py            per-recording displacement and heart-rate maps
   beat_phase.py               ECG-free beat detection and cardiac phase
@@ -108,6 +134,10 @@ scripts/
   build_bundle.py             collects per-recording outputs for the analyses
   run_blood.sh, extract_blood.py   heartbeat-locked bubble power and velocity
   run_analysis.sh             runs everything after extraction
+  process_3d.py               3D beamforming and heartbeat-locked maps on a GPU
+  check_beamform3d.py         3D vs plane beamformer consistency check
+  slurm_3d.sbatch             SLURM array-job template for the 3D pipeline
+  rbc_pilot.py                central-plane pilot of bubble-flash suppression (median power)
   analyze_*.py                one script per results/ folder
 results/
   cardiac_gating/             ECG-free heartbeat and heartbeat-locked motion

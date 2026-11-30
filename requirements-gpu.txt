@@ -1,0 +1,5 @@
+# 3D pipeline (scripts/process_3d.py): the base requirements plus PyTorch with CUDA.
+# Install PyTorch for your CUDA version first if the default wheel does not match, e.g.
+#   pip install torch --index-url https://download.pytorch.org/whl/cu124
+-r requirements.txt
+torch>=2.2
