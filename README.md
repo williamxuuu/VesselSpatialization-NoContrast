@@ -99,12 +99,14 @@ pip install -r requirements-gpu.txt                                      # PyTor
 python -I scripts/check_beamform3d.py configs/3d.toml --device cuda      # 3D vs plane beamformer at y = 0
 python -I scripts/process_3d.py configs/3d.toml --start 0 --stop 1       # time one recording
 sbatch scripts/slurm_3d.sbatch                                           # all 216 recordings as a SLURM array job
+python -I scripts/analyze_3d.py --vols work/3d --out results/3d          # analysis (CPU, ~16 GB RAM)
 ```
 
 - **Inputs.** The cardiac phase for every frame (`assets/beat_phase.npz`, from `scripts/cardiac_phase.py`) is
   included in the repository.
 - **Outputs.** `work/3d/vol_NNN.npz` (float16, about 21 MB per recording, about 4.6 GB in total) plus `grid.npz` and
-  `acq_config.json`.
+  `acq_config.json`. These stay out of git. `scripts/analyze_3d.py` reduces them to `results/3d/`: a figure, a
+  `summary.json` and compact projections, all small enough to commit.
 - **Memory.** Peak GPU memory is about 10 GB; lower `chunk_gb` in `configs/3d.toml` for smaller cards.
 - **Resuming.** Recordings that are already done are skipped.
 
@@ -136,6 +138,7 @@ scripts/
   run_analysis.sh             runs everything after extraction
   process_3d.py               3D beamforming and heartbeat-locked maps on a GPU
   check_beamform3d.py         3D vs plane beamformer consistency check
+  analyze_3d.py               3D pulsatile flow, vessel map, tissue tests and stronger-filter test
   slurm_3d.sbatch             SLURM array-job template for the 3D pipeline
   rbc_pilot.py                central-plane pilot of bubble-flash suppression (median power)
   analyze_*.py                one script per results/ folder
