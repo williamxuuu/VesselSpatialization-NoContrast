@@ -50,15 +50,20 @@ def accumulate(files, halves, ref):
             continue
         A = acc[h]; A["n"] = A.get("n", 0) + 1
         for k in CPLX:
-            c = cplx(f, k)
+            with np.errstate(invalid="ignore"):
+                c = cplx(f, k)
             if k.startswith("tis_"):
                 c = c * np.conj(ref[k[4:8]]) / abs(ref[k[4:8]])
+            ok = np.isfinite(c); c = np.where(ok, c, 0)            # float16 overflow (inf) in a few band voxels: skip them
             A[k] = A.get(k, 0) + c
             A[k + "_sq"] = A.get(k + "_sq", 0) + np.abs(c) ** 2
+            A[k + "_cnt"] = A.get(k + "_cnt", 0) + ok.astype(np.float32)
         for k in REAL:
             v = f[k].astype(np.float32)
             v = 10 ** v if k != "vel_mean" else v                 # powers are stored as log10
+            ok = np.isfinite(v); v = np.where(ok, v, 0)
             A[k] = A.get(k, 0) + v
+            A[k + "_cnt"] = A.get(k + "_cnt", 0) + ok.astype(np.float32)
     return acc
 
 
@@ -108,11 +113,13 @@ def main():
     n = {h: acc[h].get("n", 0) for h in halves}
     print(f"{len(files)} recordings ({n['first']} + {n['second']}), grid {len(y)}x{len(z)}x{len(x)}, loaded in {time.time()-t0:.0f}s", flush=True)
     tot = lambda k: acc["first"][k] + acc["second"][k]  # noqa: E731
-    mean_h = lambda k, h: acc[h][k] / acc[h]["n"]  # noqa: E731
+    mean_h = lambda k, h: acc[h][k] / np.maximum(acc[h][k + "_cnt"], 1)  # noqa: E731  (per-voxel count of finite values)
+    n_skipped = {k: int(sum((acc[h]["n"] - acc[h][k + "_cnt"]).sum() for h in halves)) for k in CPLX + REAL}
     shape = (len(y), len(z), len(x))
     valid = np.zeros(shape, bool); valid[:, 8:-8, 8:-8] = True; valid &= (z[None, :, None] < 0.0385)
     out = dict(n_recordings=n, grid=dict(n_y=len(y), n_z=len(z), n_x=len(x), y_mm=[float(y[0] * 1e3), float(y[-1] * 1e3)]),
-               excluded=sorted(excluded))
+               excluded=sorted(excluded), nonfinite_values_skipped={k: v for k, v in n_skipped.items() if v})
+    print("non-finite values skipped:", out["nonfinite_values_skipped"], flush=True)
 
     # ---- 1. pulsatile flow
     p_beat = rayleigh(tot("vel_beat_h1"), tot("vel_beat_h1_sq")); p_ctrl = rayleigh(tot("vel_ctrl_h1"), tot("vel_ctrl_h1_sq"))
@@ -211,6 +218,47 @@ def main():
                                 halves_r=float(np.corrcoef(b1[valid], b2[valid])[0, 1]),
                                 overlap_with_flow_pulsation_r=float(np.corrcoef(-np.log10(np.maximum(pb[valid], 1e-300)), -np.log10(np.maximum(p_beat[valid], 1e-300)))[0, 1]))
     print("strong filter:", out["strong_filter"], flush=True)
+
+    # ---- 5. localization from tissue motion alone (held out): rank voxels by tissue pulse amplitude from one half,
+    # score against the blood-derived maps from the other half. AUC vs the same target map at shifted locations.
+    # Score: |heartbeat-locked tissue motion| after the cubic trend is removed (tis[...] above), 1 mm Gaussian smoothing.
+    # Targets (from the other half's blood only): (a) pulsatile flow p < 1e-4; (b) vessels (flow >= 2 mm/s or bright, >= 2 mm^3).
+    def vessel_map(h):
+        vh = mean_h("vel_mean", h); fl = (np.abs(vh) >= 2.0) & valid
+        ph = 10 * np.log10(np.maximum(mean_h("pd_mean", h), 1e-30)); br = ((ngf(ph, sig) - ngf(ph, sigb)) > 2.0) & valid
+        lb, _ = label(fl | br); vv = np.bincount(lb.ravel()) * dy * dz * dx * 1e9; vv[0] = 0
+        return np.isin(lb, np.nonzero(vv >= 2.0)[0]) & valid
+    s1 = (1.0e-3 / dy, 1.0e-3 / dz, 1.0e-3 / dx)
+    def ranks(score):
+        r = np.zeros(shape); v = score[valid]; o = np.argsort(v, kind="stable"); rv = np.empty(len(v)); rv[o] = np.arange(1, len(v) + 1)
+        r[valid] = rv; return r
+    def auc(rk, M):
+        n1 = int(M.sum()); n0 = int(valid.sum()) - n1
+        return float((rk[M].sum() - n1 * (n1 + 1) / 2) / (n1 * n0)) if n1 and n0 else float("nan")
+    def top_precision(rk, M, q=0.05):
+        top = rk > (1 - q) * valid.sum(); return float((top & M).sum() / max(top.sum(), 1)), float(M.sum() / valid.sum())
+    targets = {"pulsatile_flow": artery, "vessels": vessel_map}
+    loc = {}; score_maps = {}
+    for nm in ("beat", "ctrl"):
+        for h in halves:
+            sc = ngf(np.abs(tis[nm][h]), s1); rk = ranks(sc); score_maps[(nm, h)] = sc
+            for tname, tf in targets.items():
+                M = tf(other[h])
+                if M.sum() < 10:
+                    continue
+                obs = auc(rk, M); null = []
+                for iz, ix in shifts[:200]:
+                    Ms = np.roll(M, (iz, ix), (1, 2)) & valid
+                    if Ms.sum() >= 0.5 * M.sum():
+                        null.append(auc(rk, Ms))
+                null = np.array(null); prec, base = top_precision(rk, M)
+                loc[f"{nm}/{tname}/score_{h}_target_{other[h]}"] = dict(
+                    auc=obs, shifted_median=float(np.median(null)), shifted_q95=float(np.percentile(null, 95)),
+                    p=float((1 + (null >= obs).sum()) / (len(null) + 1)), top5pct_precision=prec, base_rate=base, n_target_vox=int(M.sum()))
+                print(f"localization {nm} {tname} (tissue {h} -> blood {other[h]}): AUC {obs:.3f}, shifted {np.median(null):.3f} "
+                      f"[95% {np.percentile(null, 95):.3f}], p={loc[f'{nm}/{tname}/score_{h}_target_{other[h]}']['p']:.3f}, "
+                      f"top-5% precision {prec:.3f} vs base {base:.3f}", flush=True)
+    out["localization"] = loc
     (R / "summary.json").write_text(json.dumps(out, indent=1, default=float))
 
     # ---- projections + figure
@@ -221,7 +269,7 @@ def main():
                 mean_flow_central=np.where(valid, tot("vel_mean") / (n["first"] + n["second"]), np.nan)[len(y) // 2], y_mm=y * 1e3, z_mm=z * 1e3, x_mm=x * 1e3)
     np.savez_compressed(R / "projections.npz", **{k: np.asarray(v, np.float32) for k, v in proj.items()})
     ext = [x[0] * 1e3, x[-1] * 1e3, z[-1] * 1e3, z[0] * 1e3]; ext_yz = [y[0] * 1e3, y[-1] * 1e3, z[-1] * 1e3, z[0] * 1e3]
-    fig = plt.figure(figsize=(15, 8.6), dpi=150); gs = fig.add_gridspec(2, 4, hspace=0.45, wspace=0.45)
+    fig = plt.figure(figsize=(15, 13), dpi=150); gs = fig.add_gridspec(3, 4, hspace=0.5, wspace=0.6)
     panels = [((0, 0), proj["flow_mlogp_xz"], "A · Pulsatile flow, heartbeat\n(top view, max over elevation)", "magma", 0, 10, r"$-\log_{10} p$", ext, "vessels_xz"),
               ((0, 1), mip(lp(p_ctrl), 0), "B · Same analysis, control rhythm", "magma", 0, 10, r"$-\log_{10} p$", ext, "vessels_xz"),
               ((0, 2), proj["flow_mlogp_yz"], "C · Pulsatile flow, side view\n(max over lateral)", "magma", 0, 10, r"$-\log_{10} p$", ext_yz, "vessels_yz"),
@@ -251,6 +299,22 @@ def main():
     ax.axhline(0, color=MUTED, lw=0.8); ax.set_xticks([0, 1], ["heartbeat", "control"]); ax.set_xlim(-0.5, 1.8)
     ax.set_ylabel("held-out R² gain"); ax.grid(axis="y", color=GRID, lw=0.8); ax.set_axisbelow(True)
     title(ax, "H · Forward model, 3D vessels\n(bar = shifted maps median–95%)")
+    ax = fig.add_subplot(gs[2, 0]); img = mip(np.mean([score_maps[("beat", h)] for h in halves], 0), 0)
+    im = ax.imshow(img, cmap="magma", extent=ext, aspect="auto", vmin=np.nanpercentile(img, 2), vmax=np.nanpercentile(img, 98))
+    ax.contour(np.linspace(ext[0], ext[1], vessels.shape[2]), np.linspace(ext[3], ext[2], vessels.shape[1]), vessels.any(0).astype(float),
+               levels=[0.5], colors="white", linewidths=0.6)
+    cb = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.02); cb.outline.set_visible(False); cb.set_label("µm", color=MUTED, fontsize=8)
+    ax.set_xlabel("lateral (mm)"); ax.set_ylabel("depth (mm)"); title(ax, "I · Tissue pulse amplitude, trend removed\n(the localization score, max over elevation)")
+    ax = fig.add_subplot(gs[2, 1:3]); keys = list(loc)
+    for i, k in enumerate(keys):
+        r = loc[k]; ax.plot([i, i], [r["shifted_median"], r["shifted_q95"]], color=MUTED, lw=3, solid_capstyle="butt")
+        ax.scatter([i], [r["auc"]], color=SERIES[0] if k.startswith("beat") else MUTED, s=36, zorder=3)
+        ax.text(i, max(r["auc"], r["shifted_q95"]) + 0.005, f"p={r['p']:.2f}", ha="center", va="bottom", fontsize=6.5, color=INK)
+    ax.axhline(0.5, color=MUTED, lw=0.8)
+    lab_k = lambda k: ("heart" if k.startswith("beat") else "ctrl") + "\n" + ("flow" if "/pulsatile_flow/" in k else "vessels") + "\n" + k.split("score_")[1].split("_")[0][:3] + "→" + k.split("target_")[1][:3]  # noqa: E731
+    ax.set_xticks(range(len(keys)), [lab_k(k) for k in keys], fontsize=6.5); ax.set_ylabel("AUC")
+    ax.grid(axis="y", color=GRID, lw=0.8); ax.set_axisbelow(True)
+    title(ax, "J · Localization from tissue alone: tissue (one half) vs blood map (other half)\n(dot = AUC, bar = shifted target maps median–95%)")
     fig.text(0.07, 0.01, f"White outlines: 3D vessels (consistent flow or bubble brightness), projected. {sum(n.values())} recordings.",
              fontsize=8, color=MUTED)
     fig.savefig(R / "volume_3d.png", bbox_inches="tight", facecolor="white")

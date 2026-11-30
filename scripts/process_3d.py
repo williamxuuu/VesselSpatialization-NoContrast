@@ -125,7 +125,8 @@ def to_disk(out: dict) -> dict:
         if isinstance(v, torch.Tensor):
             v = v.cpu().numpy()
             if np.iscomplexobj(v):
-                res[k + "_re"], res[k + "_im"] = v.real.astype(np.float16), v.imag.astype(np.float16)
+                dt = np.float32 if k.startswith("band_") else np.float16   # band power fundamentals exceed the float16 range (65504)
+                res[k + "_re"], res[k + "_im"] = v.real.astype(dt), v.imag.astype(dt)
             elif k.startswith(("pd_", "band_")) and not k.endswith("_h1"):
                 res[k] = np.log10(np.maximum(v, 1e-30)).astype(np.float16)       # log10 power (dynamic range)
             else:
