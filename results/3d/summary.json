@@ -1,0 +1,186 @@
+{
+ "n_recordings": {
+  "first": 103,
+  "second": 106
+ },
+ "grid": {
+  "n_y": 25,
+  "n_z": 154,
+  "n_x": 161,
+  "y_mm": [
+   -6.0,
+   6.0
+  ]
+ },
+ "excluded": [
+  25,
+  33,
+  36,
+  37,
+  107,
+  171,
+  206
+ ],
+ "nonfinite_values_skipped": {
+  "band_beat_h1": 26,
+  "band_ctrl_h1": 11
+ },
+ "pulsatile_flow": {
+  "frac_p_lt_1e3_beat": 0.23133997445721582,
+  "frac_p_lt_1e3_ctrl": 0.0011627075351213281,
+  "halves_r_beat": 0.8282911699965975,
+  "halves_r_ctrl": 0.06383533419462402,
+  "frac_by_plane_beat": [
+   0.2011749680715198,
+   0.21389527458492977,
+   0.22395913154533845,
+   0.23402298850574713,
+   0.24367816091954023,
+   0.2520561941251596,
+   0.25220945083014046,
+   0.24143039591315454,
+   0.2525159642401022,
+   0.25200510855683267,
+   0.2518007662835249,
+   0.26268199233716477,
+   0.26922094508301403,
+   0.26814814814814814,
+   0.2560919540229885,
+   0.25134099616858235,
+   0.23713920817369094,
+   0.21982120051085569,
+   0.2183397190293742,
+   0.21553001277139208,
+   0.20745849297573435,
+   0.20618135376756067,
+   0.19545338441890167,
+   0.18237547892720307,
+   0.17496807151979565
+  ]
+ },
+ "vessels": {
+  "n": 16,
+  "volume_fraction": 0.08776091954022988,
+  "by_flow": 0.7982909565055416,
+  "by_brightness": 0.33349632113253236
+ },
+ "tissue_pulse_power": {
+  "beat/arteries_from_first": {
+   "diff_um2": 0.1733941074419021,
+   "shifted_median": -0.019326725785715648,
+   "p": 0.08648648648648649
+  },
+  "beat/arteries_from_second": {
+   "diff_um2": 0.12542493715050385,
+   "shifted_median": -0.0008081936933926892,
+   "p": 0.12903225806451613
+  },
+  "ctrl/arteries_from_first": {
+   "diff_um2": 0.002408694103887733,
+   "shifted_median": 0.0015220221094613814,
+   "p": 0.22702702702702704
+  },
+  "ctrl/arteries_from_second": {
+   "diff_um2": 0.0030915980312166765,
+   "shifted_median": 0.0012670423035294272,
+   "p": 0.20430107526881722
+  }
+ },
+ "forward_model": {
+  "beat": {
+   "heldout_r2_gain": 0.0012898195117524436,
+   "shifted_median": 0.00594116474452222,
+   "shifted_q95": 0.013160069674292039,
+   "p": 0.9306930693069307
+  },
+  "ctrl": {
+   "heldout_r2_gain": -0.009346985947575437,
+   "shifted_median": -0.012165325848827069,
+   "shifted_q95": -0.00297716022866676,
+   "p": 0.39603960396039606
+  }
+ },
+ "strong_filter": {
+  "frac_p_lt_1e3_beat": 0.9685006385696041,
+  "frac_p_lt_1e3_ctrl": 2.4521072796934867e-05,
+  "rel_pulsation_vessels": 0.17129316926002502,
+  "rel_pulsation_far": 0.13501861691474915,
+  "rel_pulsation_vessels_ctrl": 0.015648245811462402,
+  "halves_r": 0.5951480037994581,
+  "overlap_with_flow_pulsation_r": 0.4969777447028873
+ },
+ "localization": {
+  "beat/pulsatile_flow/score_first_target_second": {
+   "auc": 0.5563218620915603,
+   "shifted_median": 0.5261295707842268,
+   "shifted_q95": 0.6380950205730697,
+   "p": 0.41397849462365593,
+   "top5pct_precision": 0.11038456822918795,
+   "base_rate": 0.11858390804597702,
+   "n_target_vox": 58032
+  },
+  "beat/vessels/score_first_target_second": {
+   "auc": 0.5169105736424935,
+   "shifted_median": 0.5118137118780284,
+   "shifted_q95": 0.6118028859067285,
+   "p": 0.49246231155778897,
+   "top5pct_precision": 0.07360333483182803,
+   "base_rate": 0.11487100893997446,
+   "n_target_vox": 56215
+  },
+  "beat/pulsatile_flow/score_second_target_first": {
+   "auc": 0.653897458491391,
+   "shifted_median": 0.5017759478793811,
+   "shifted_q95": 0.6778036657130215,
+   "p": 0.14594594594594595,
+   "top5pct_precision": 0.10666557685234378,
+   "base_rate": 0.07554942528735632,
+   "n_target_vox": 36972
+  },
+  "beat/vessels/score_second_target_first": {
+   "auc": 0.5791388743126855,
+   "shifted_median": 0.5068727466696437,
+   "shifted_q95": 0.6183921610965433,
+   "p": 0.16,
+   "top5pct_precision": 0.09354693694061875,
+   "base_rate": 0.0964536398467433,
+   "n_target_vox": 47202
+  },
+  "ctrl/pulsatile_flow/score_first_target_second": {
+   "auc": 0.41941160234026,
+   "shifted_median": 0.36881340301614823,
+   "shifted_q95": 0.8439746377236876,
+   "p": 0.3978494623655914,
+   "top5pct_precision": 0.006089337529118477,
+   "base_rate": 0.11858390804597702,
+   "n_target_vox": 58032
+  },
+  "ctrl/vessels/score_first_target_second": {
+   "auc": 0.40645856084618726,
+   "shifted_median": 0.4044243139623724,
+   "shifted_q95": 0.7361614624810898,
+   "p": 0.48743718592964824,
+   "top5pct_precision": 0.00850055171850096,
+   "base_rate": 0.11487100893997446,
+   "n_target_vox": 56215
+  },
+  "ctrl/pulsatile_flow/score_second_target_first": {
+   "auc": 0.5676950248498938,
+   "shifted_median": 0.4897870563105402,
+   "shifted_q95": 0.8381651626312779,
+   "p": 0.4,
+   "top5pct_precision": 0.020638358739629735,
+   "base_rate": 0.07554942528735632,
+   "n_target_vox": 36972
+  },
+  "ctrl/vessels/score_second_target_first": {
+   "auc": 0.5158191305277895,
+   "shifted_median": 0.5016576073621413,
+   "shifted_q95": 0.7101358218815952,
+   "p": 0.495,
+   "top5pct_precision": 0.05316931627773918,
+   "base_rate": 0.0964536398467433,
+   "n_target_vox": 47202
+  }
+ }
+}
