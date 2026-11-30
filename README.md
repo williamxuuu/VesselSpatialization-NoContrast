@@ -139,6 +139,7 @@ scripts/
   process_3d.py               3D beamforming and heartbeat-locked maps on a GPU
   check_beamform3d.py         3D vs plane beamformer consistency check
   analyze_3d.py               3D pulsatile flow, vessel map, tissue tests and stronger-filter test
+  check_bubble_residue.py     does the stronger-filter signal follow bubble concentration across recordings?
   slurm_3d.sbatch             SLURM array-job template for the 3D pipeline
   rbc_pilot.py                central-plane pilot of bubble-flash suppression (median power)
   analyze_*.py                one script per results/ folder
