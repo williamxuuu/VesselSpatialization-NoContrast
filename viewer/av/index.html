@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Arteries and Veins</title>
+<!-- Rendering style follows Aleph Neuro's ultratrace-ulm track viewer (MIT): solid soft-rim discs, normal blending,
+     no bloom, particles flowing along tracks. Colour: arteries in reds, veins in blues, from heartbeat pulsatility. -->
+<style>
+  :root { --bg: #0a0b0e; --ink: #c9ccd3; --muted: #6b707a; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; background: var(--bg); overflow: hidden; }
+  body { font: 12px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Arial, sans-serif; color: var(--ink); }
+  canvas { display: block; }
+  .legend { position: fixed; left: 24px; bottom: 22px; display: grid; gap: 8px; pointer-events: none; user-select: none; }
+  .row { display: flex; align-items: center; gap: 10px; color: var(--muted); letter-spacing: .02em; }
+  .chip { width: 64px; height: 6px; border-radius: 3px; }
+  .chip.art { background: linear-gradient(90deg, #9e1428, #d42a3c, #ef5b4f, #ff9a85); }
+  .chip.vein { background: linear-gradient(90deg, #1a3a94, #2f6bff, #5a9bff, #9cc9ff); }
+  .note { color: var(--muted); opacity: .7; margin-top: 2px; }
+  .toggles { position: fixed; right: 24px; bottom: 20px; display: flex; gap: 14px; }
+  .toggles button { background: none; border: 0; color: var(--muted); font: inherit; letter-spacing: .02em; cursor: pointer; padding: 2px 0;
+                    border-bottom: 1px solid transparent; transition: color .2s, border-color .2s; }
+  .toggles button.on { color: var(--ink); border-color: rgba(201,204,211,.35); }
+  .toggles button:hover { color: var(--ink); }
+  #status { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); color: var(--muted); }
+  @media (max-width: 560px) { .legend { left: 16px; bottom: 56px; } .toggles { right: 16px; left: 16px; justify-content: flex-start; } }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="status">Loading</div>
+<div class="legend">
+  <div class="row"><span class="chip art"></span>Arteries · pulsatile flow</div>
+  <div class="row"><span class="chip vein"></span>Veins · steady flow</div>
+  <div class="row note" id="note"></div>
+</div>
+<div class="toggles">
+  <button id="t-art" class="on">Arteries</button>
+  <button id="t-vein" class="on">Veins</button>
+  <button id="t-pulse" class="on">Heartbeat</button>
+  <button id="t-rot" class="on">Rotate</button>
+</div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const ART = ["#5c0a1a", "#9e1428", "#d42a3c", "#ef5b4f", "#ff9a85"];
+const VEIN = ["#0b1d4f", "#1a3a94", "#2f6bff", "#5a9bff", "#9cc9ff"];
+const rgb = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+const ramp = cols => cols.map(rgb).flat();
+
+const vert = `
+precision highp float;
+attribute float aSpeed; attribute float aScore; attribute float aConf; attribute float aStart; attribute float aProg; attribute float aRand;
+uniform float u_size; uniform float u_pr; uniform float u_time; uniform float u_reveal; uniform float u_showArt; uniform float u_showVein;
+varying float vSpeed; varying float vScore; varying float vConf;
+void main() {
+  vSpeed = aSpeed; vScore = aScore; vConf = aConf;
+  bool art = aScore > 0.0;
+  float show = aConf <= 0.0 ? 0.0 : (art ? u_showArt : u_showVein);
+  float vis = (u_reveal - aStart) / 0.45 - aProg;            // each track draws in along its flow direction
+  if (show < 0.5 || vis < 0.0) { gl_PointSize = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  float s = aRand * 6.2831;
+  vec3 p = position + 0.01 * vec3(sin(s * 13.7 + u_time * 2.1), sin(s * 17.3 + u_time * 1.7), sin(s * 11.1 + u_time * 2.5));
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  gl_PointSize = u_size * u_pr * (300.0 / max(-mv.z, 1.0)) * smoothstep(0.0, 0.06, vis);
+  gl_Position = projectionMatrix * mv;
+}`;
+const frag = `
+precision highp float;
+uniform vec3 u_art[5]; uniform vec3 u_vein[5]; uniform float u_maxSpeed;
+varying float vSpeed; varying float vScore; varying float vConf;
+vec3 pick(vec3 c[5], float t) {
+  float x = clamp(t, 0.0, 1.0) * 4.0; int i = int(min(floor(x), 3.0)); float f = x - float(i);
+  vec3 a = c[0], b = c[1];
+  for (int k = 0; k < 4; k++) if (k == i) { a = c[k]; b = c[k + 1]; }
+  return mix(a, b, f);
+}
+void main() {
+  vec2 q = 2.0 * gl_PointCoord - 1.0; float r2 = dot(q, q); if (r2 > 1.0) discard;
+  float t = 0.25 + 0.75 * clamp(vSpeed / u_maxSpeed, 0.0, 1.0);   // shade within the family by flow speed
+  vec3 col = vScore > 0.0 ? pick(u_art, t) : pick(u_vein, t);
+  float alpha = (1.0 - smoothstep(0.82, 1.0, r2)) * (0.38 + 0.57 * vConf);
+  gl_FragColor = vec4(col, alpha);
+}`;
+
+const status = document.getElementById("status");
+const buf = await (await fetch("data/tracks_av.bin")).arrayBuffer();
+const H = new DataView(buf, 0, 64);
+const nT = H.getUint32(4, true), nP = H.getUint32(8, true), maxSpeed = H.getFloat32(12, true);
+const bmin = [16, 20, 24].map(o => H.getFloat32(o, true)), bmax = [28, 32, 36].map(o => H.getFloat32(o, true));
+const period = H.getFloat32(40, true) || 0.8;
+const T = new DataView(buf, 64, nT * 16), P = new Float32Array(buf, 64 + nT * 16, nP * 4);
+const trk = []; let nArt = 0, nVein = 0;
+for (let i = 0; i < nT; i++) {
+  const t = { off: T.getUint32(i * 16, true), len: T.getUint32(i * 16 + 4, true), score: T.getFloat32(i * 16 + 8, true), conf: T.getFloat32(i * 16 + 12, true) };
+  if (t.conf > 0) (t.score > 0 ? nArt++ : nVein++);
+  trk.push(t);
+}
+const K = Math.max(8, Math.min(40, Math.floor(350000 / Math.max(nT, 1))));   // particles per track, as in the reference viewer
+const N = nT * K;
+const pos = new Float32Array(N * 3), spd = new Float32Array(N), sc = new Float32Array(N), cf = new Float32Array(N),
+      st = new Float32Array(N), pr = new Float32Array(N), rnd = new Float32Array(N);
+for (let i = 0; i < nT; i++) {
+  const s0 = 0.78 * Math.random();
+  for (let k = 0; k < K; k++) { const j = i * K + k; pr[j] = Math.random(); sc[j] = trk[i].score; cf[j] = trk[i].conf; st[j] = s0; rnd[j] = Math.random(); }
+}
+function interpolate() {
+  for (let i = 0; i < nT; i++) {
+    const { off, len } = trk[i];
+    for (let k = 0; k < K; k++) {
+      const j = i * K + k, x = pr[j] * (len - 1), a = Math.floor(x), f = x - a, b = Math.min(a + 1, len - 1);
+      const pa = (off + a) * 4, pb = (off + b) * 4;
+      pos[j * 3] = P[pa] + f * (P[pb] - P[pa]); pos[j * 3 + 1] = P[pa + 1] + f * (P[pb + 1] - P[pa + 1]);
+      pos[j * 3 + 2] = P[pa + 2] + f * (P[pb + 2] - P[pa + 2]); spd[j] = P[pa + 3] + f * (P[pb + 3] - P[pa + 3]);
+    }
+  }
+}
+interpolate();
+const g = new THREE.BufferGeometry();
+const attr = (name, arr, n) => { const a = new THREE.BufferAttribute(arr, n); g.setAttribute(name, a); return a; };
+const aPos = attr("position", pos, 3), aSpd = attr("aSpeed", spd, 1), aProg = attr("aProg", pr, 1);
+attr("aScore", sc, 1); attr("aConf", cf, 1); attr("aStart", st, 1); attr("aRand", rnd, 1);
+const U = {
+  u_size: { value: 0.32 }, u_pr: { value: Math.min(devicePixelRatio, 2) }, u_time: { value: 0 }, u_reveal: { value: 0 },
+  u_maxSpeed: { value: maxSpeed }, u_showArt: { value: 1 }, u_showVein: { value: 1 },
+  u_art: { value: ART.map(h => new THREE.Color(...rgb(h))) }, u_vein: { value: VEIN.map(h => new THREE.Color(...rgb(h))) },
+};
+const mat = new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: frag, uniforms: U, transparent: true, depthWrite: false, blending: THREE.NormalBlending });
+const points = new THREE.Points(g, mat); points.frustumCulled = false;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0x0a0b0e, 1);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0a0b0e);
+const centre = new THREE.Vector3((bmin[0] + bmax[0]) / 2, (bmin[1] + bmax[1]) / 2, (bmin[2] + bmax[2]) / 2);
+const holder = new THREE.Group(); holder.position.copy(centre); points.position.copy(centre).multiplyScalar(-1); holder.add(points); scene.add(holder);
+const cam = new THREE.PerspectiveCamera(50, 1, 0.05, 1000); cam.up.set(0, 0, 1);
+const span = Math.max(bmax[0] - bmin[0], bmax[2] - bmin[2]);
+cam.position.set(centre.x + 0.35 * span, centre.y - 1.35 * span, centre.z + 0.18 * span);
+const ctl = new OrbitControls(cam, renderer.domElement); ctl.target.copy(centre); ctl.enableDamping = true; ctl.dampingFactor = 0.06;
+ctl.autoRotate = true; ctl.autoRotateSpeed = 0.25; ctl.enablePan = false; ctl.minDistance = 0.2 * span; ctl.maxDistance = 3 * span;
+function resize() { const w = innerWidth, h = innerHeight; cam.aspect = w / h; cam.updateProjectionMatrix(); renderer.setSize(w, h); }
+addEventListener("resize", resize); resize();
+document.getElementById("note").textContent = `${nArt.toLocaleString()} arterial and ${nVein.toLocaleString()} venous tracks`;
+status.remove();
+
+let pulse = true;
+const bind = (id, fn) => { const b = document.getElementById(id); b.onclick = () => { b.classList.toggle("on"); fn(b.classList.contains("on")); }; };
+bind("t-art", on => U.u_showArt.value = +on); bind("t-vein", on => U.u_showVein.value = +on);
+bind("t-pulse", on => pulse = on); bind("t-rot", on => ctl.autoRotate = on);
+
+const FPS_PLAY = 24;            // frames of recording per second of animation (about 9x slower than real time)
+const clock = new THREE.Clock(); let t = 0;
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05); t += dt;
+  U.u_time.value = t; U.u_reveal.value = Math.min(1.5, U.u_reveal.value + dt / 3.2);
+  // Heartbeat: arterial particles speed up in systole, by an amount that grows with the artery score.
+  const beat = 0.5 + 0.5 * Math.cos(2 * Math.PI * t * (FPS_PLAY / 222.43) / period);
+  for (let i = 0; i < nT; i++) {
+    const s = trk[i].score, mod = pulse && s > 0 ? 1 + 0.9 * s * (beat - 0.5) : 1;
+    const step = dt * FPS_PLAY * mod / Math.max(trk[i].len - 1, 1);
+    for (let k = 0; k < K; k++) { const j = i * K + k; pr[j] = (pr[j] + step) % 1; }
+  }
+  interpolate(); aPos.needsUpdate = aSpd.needsUpdate = aProg.needsUpdate = true;
+  ctl.update(); renderer.render(scene, cam);
+});
+</script>
+</body>
+</html>
