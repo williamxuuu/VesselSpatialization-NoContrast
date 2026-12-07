@@ -1,0 +1,169 @@
+{
+ "n_recordings": {
+  "first": 103,
+  "second": 106
+ },
+ "registration": {
+  "r_zero_shift": 0.6730670084421078,
+  "r_best": 0.6730670084421078,
+  "best_shift_vox_yzx": [
+   0,
+   0,
+   0
+  ]
+ },
+ "voxels": {
+  "artery": 1230,
+  "vein": 1510,
+  "all_vessels": 14456
+ },
+ "branches": {
+  "artery": 12,
+  "vein": 4,
+  "all_vessels": 69
+ },
+ "tissue_pulse_power": {
+  "beat/tube/artery": {
+   "diff_um2": -0.15307283910969494,
+   "shifted_median": -0.018730166912238277,
+   "p": 0.678391959798995
+  },
+  "beat/tube/vein": {
+   "diff_um2": 0.10525011377152693,
+   "shifted_median": -0.020646079687895225,
+   "p": 0.3723404255319149
+  },
+  "beat/tube/all_vessels": {
+   "diff_um2": 0.0035722756757858853,
+   "shifted_median": -0.03329338129136783,
+   "p": 0.3333333333333333
+  },
+  "beat/ring/artery": {
+   "diff_um2": -0.05499832687339745,
+   "shifted_median": -0.01822401687738101,
+   "p": 0.6169154228855721
+  },
+  "beat/ring/vein": {
+   "diff_um2": 0.1574920472669069,
+   "shifted_median": -0.022435504164182718,
+   "p": 0.14646464646464646
+  },
+  "beat/ring/all_vessels": {
+   "diff_um2": 0.016229886096152613,
+   "shifted_median": -0.024061204019186544,
+   "p": 0.3383084577114428
+  },
+  "beat/artery_minus_vein": {
+   "diff_um2": -0.10710535553654155,
+   "p_label_perm": 0.617191404297851
+  },
+  "ctrl/tube/artery": {
+   "diff_um2": 0.003672323405294014,
+   "shifted_median": 0.0013604955745251945,
+   "p": 0.035175879396984924
+  },
+  "ctrl/tube/vein": {
+   "diff_um2": 0.0022564112923048364,
+   "shifted_median": 0.0012662131501586528,
+   "p": 0.25
+  },
+  "ctrl/tube/all_vessels": {
+   "diff_um2": 0.0020255395728861793,
+   "shifted_median": 0.0009236226730061699,
+   "p": 0.029850746268656716
+  },
+  "ctrl/ring/artery": {
+   "diff_um2": 0.0015732955489790239,
+   "shifted_median": 0.0009494373887288313,
+   "p": 0.2835820895522388
+  },
+  "ctrl/ring/vein": {
+   "diff_um2": 0.0018304310163562685,
+   "shifted_median": 0.0011973540295493433,
+   "p": 0.2727272727272727
+  },
+  "ctrl/ring/all_vessels": {
+   "diff_um2": 0.0012722172955244816,
+   "shifted_median": 0.0012107958746637195,
+   "p": 0.46766169154228854
+  },
+  "ctrl/artery_minus_vein": {
+   "diff_um2": 0.0012812587343720009,
+   "p_label_perm": 0.23738130934532733
+  }
+ },
+ "localization": {
+  "beat/artery/tissue_first": {
+   "auc": 0.5120946270213094,
+   "shifted_median": 0.5200356396563597,
+   "shifted_q95": 0.6602479803468794,
+   "p": 0.5527638190954773
+  },
+  "beat/vein/tissue_first": {
+   "auc": 0.6599765935139885,
+   "shifted_median": 0.49629444123478805,
+   "shifted_q95": 0.6975633719246871,
+   "p": 0.11170212765957446
+  },
+  "beat/all_vessels/tissue_first": {
+   "auc": 0.511517287887311,
+   "shifted_median": 0.5050671748604483,
+   "shifted_q95": 0.5857296336476626,
+   "p": 0.4577114427860697
+  },
+  "beat/artery/tissue_second": {
+   "auc": 0.46564098349092764,
+   "shifted_median": 0.48948006287631046,
+   "shifted_q95": 0.6931154749736762,
+   "p": 0.5728643216080402
+  },
+  "beat/vein/tissue_second": {
+   "auc": 0.6202651993009412,
+   "shifted_median": 0.5379457879829556,
+   "shifted_q95": 0.7218021365066651,
+   "p": 0.2925531914893617
+  },
+  "beat/all_vessels/tissue_second": {
+   "auc": 0.5181103490897565,
+   "shifted_median": 0.5052911383546643,
+   "shifted_q95": 0.5961407595341002,
+   "p": 0.42786069651741293
+  },
+  "ctrl/artery/tissue_first": {
+   "auc": 0.5417710218217014,
+   "shifted_median": 0.4871859747241523,
+   "shifted_q95": 0.6718107309327433,
+   "p": 0.23115577889447236
+  },
+  "ctrl/vein/tissue_first": {
+   "auc": 0.4073290481848774,
+   "shifted_median": 0.39440298765950754,
+   "shifted_q95": 0.6133677111657826,
+   "p": 0.48404255319148937
+  },
+  "ctrl/all_vessels/tissue_first": {
+   "auc": 0.39820474532835404,
+   "shifted_median": 0.4512962678317721,
+   "shifted_q95": 0.5890774399697879,
+   "p": 0.7114427860696517
+  },
+  "ctrl/artery/tissue_second": {
+   "auc": 0.4920221792022179,
+   "shifted_median": 0.48043458457733146,
+   "shifted_q95": 0.6699751331838488,
+   "p": 0.46733668341708545
+  },
+  "ctrl/vein/tissue_second": {
+   "auc": 0.37262450128187263,
+   "shifted_median": 0.4860003815787982,
+   "shifted_q95": 0.7297419079204892,
+   "p": 0.6276595744680851
+  },
+  "ctrl/all_vessels/tissue_second": {
+   "auc": 0.3887786313307104,
+   "shifted_median": 0.4501649325113004,
+   "shifted_q95": 0.6210143132282391,
+   "p": 0.6716417910447762
+  }
+ }
+}
