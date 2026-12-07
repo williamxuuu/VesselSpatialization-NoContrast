@@ -1,0 +1,96 @@
+{
+ "params": {
+  "tracks": "/storage/scratch1/6/wxu397/ulm/full/tracks_all.pkl",
+  "out": "results/av_topology",
+  "phase": "assets/beat_phase.npz",
+  "qc": "results/motion_maps/summary.json",
+  "centreline": "ridge",
+  "min_mask_vox": 50,
+  "voxel_mm": 0.2,
+  "sigma_vox": 1.0,
+  "thr": 2.0,
+  "coh_min": 0.5,
+  "link_mm": 0.45,
+  "min_comp": 15,
+  "spur_mm": 1.0,
+  "merge_mm": 1.5,
+  "assign_mm": 0.5,
+  "min_passes": 10,
+  "alpha": 0.01,
+  "n_null": 2000
+ },
+ "n_points": 489362,
+ "centreline_voxels": 2887,
+ "forest": {
+  "nodes": 1706,
+  "trees": 49,
+  "branches": 69
+ },
+ "branches_oriented": 62,
+ "split_half_branch_sign_agreement": 1.0,
+ "n_split_half_branches": 55,
+ "junctions": {
+  "diverging": 4,
+  "converging": 2,
+  "impossible": 0,
+  "mixed": 0,
+  "unresolved": 2
+ },
+ "impossible_fraction": 0.0,
+ "impossible_fraction_null": 0.23124999999999998,
+ "p_impossible": 0.20339830084957522,
+ "tree_purity": 0.0,
+ "n_trees_multi": 1,
+ "tree_purity_null": 0.33055390113162597,
+ "p_purity": 0.8395802098950524,
+ "split_half_junction_agreement": 1.0,
+ "n_split_half_junctions": 4,
+ "labels": {
+  "artery": 12,
+  "vein": 4,
+  "unlabelled": 53,
+  "artery_mm": 42.01027598115076,
+  "vein_mm": 34.93969696196699,
+  "unlabelled_mm": 282.7750168260399
+ },
+ "pulsatility": {
+  "artery": {
+   "n_passes": 1660,
+   "mean_speed_mm_s": 29.514368221529622,
+   "PI_beat": 0.2487582061111321,
+   "p_beat": 1.1959598174055247e-10,
+   "PI_beat_ci95": [
+    0.17573658443028783,
+    0.32573469228308016
+   ],
+   "PI_ctrl": 0.023158608205902438,
+   "p_ctrl": 0.8203578077808918
+  },
+  "vein": {
+   "n_passes": 1959,
+   "mean_speed_mm_s": 28.324037575456437,
+   "PI_beat": 0.05218848681107783,
+   "p_beat": 0.3948439444746567,
+   "PI_beat_ci95": [
+    0.012277525741913193,
+    0.13515254085325054
+   ],
+   "PI_ctrl": 0.058433336416986725,
+   "p_ctrl": 0.311934828852066
+  },
+  "unlabelled": {
+   "n_passes": 46346,
+   "mean_speed_mm_s": 28.20967243248223,
+   "PI_beat": 0.053792268211308385,
+   "p_beat": 3.561750014763641e-10,
+   "PI_beat_ci95": [
+    0.03790914609953942,
+    0.06981669180120417
+   ],
+   "PI_ctrl": 0.014106924911143561,
+   "p_ctrl": 0.22397473825666447
+  },
+  "artery_minus_vein_PI": 0.17872222696593765,
+  "p_branch_permutation": 0.04097951024487756
+ }
+}
